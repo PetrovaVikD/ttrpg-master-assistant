@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Элементы решения/">
+    <File Path="package.json" />
+  </Folder>
+  <Project Path="client/client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="server/server.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+</Solution>
