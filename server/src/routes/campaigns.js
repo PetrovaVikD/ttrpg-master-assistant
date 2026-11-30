@@ -8,7 +8,6 @@ const router = Router();
 
 router.use(authMiddleware);
 
-// GET / — список кампаний (с фильтром по world_id)
 router.get('/', async (req, res) => {
     try {
         let query = `SELECT c.*, w.name as world_name, w.owner_id as world_owner_id 
@@ -30,9 +29,6 @@ router.get('/', async (req, res) => {
     }
 });
 
-// POST /join — подключение к кампании по коду (ДОЛЖЕН БЫТЬ ВЫШЕ /:id!)
-// Использует SECURITY DEFINER функцию fn_join_campaign_by_code,
-// чтобы обойти RLS для публичной операции поиска по коду
 router.post('/join', async (req, res) => {
     const { access_code } = req.body;
 
@@ -72,7 +68,6 @@ router.post('/join', async (req, res) => {
     }
 });
 
-// GET /:id — одна кампания (после /join!)
 router.get('/:id', async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -94,7 +89,6 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-// POST / — создать кампанию (только мастер)
 router.post('/', masterOnly, async (req, res) => {
     const { world_id, name, description } = req.body;
 
@@ -102,7 +96,6 @@ router.post('/', masterOnly, async (req, res) => {
         return res.status(400).json({ error: 'world_id and name are required' });
     }
 
-    // Генерируем 6-значный код доступа как строку
     const access_code = crypto.randomInt(100000, 999999).toString();
 
     try {
@@ -119,7 +112,6 @@ router.post('/', masterOnly, async (req, res) => {
     }
 });
 
-// PUT /:id — обновить кампанию (только мастер)
 router.put('/:id', masterOnly, async (req, res) => {
     const { name, description } = req.body;
 
@@ -144,7 +136,6 @@ router.put('/:id', masterOnly, async (req, res) => {
     }
 });
 
-// DELETE /:id — удалить кампанию (только мастер)
 router.delete('/:id', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -163,7 +154,6 @@ router.delete('/:id', masterOnly, async (req, res) => {
     }
 });
 
-// GET /:id/participants — участники кампании (только мастер)
 router.get('/:id/participants', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -181,7 +171,6 @@ router.get('/:id/participants', masterOnly, async (req, res) => {
     }
 });
 
-// PUT /:id/participants/:user_id — одобрить/отклонить участника (только мастер)
 router.put('/:id/participants/:user_id', masterOnly, async (req, res) => {
     const { status } = req.body;
 

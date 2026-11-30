@@ -4,7 +4,7 @@ import api from '../services/api.js';
 import Header from '../components/Header.jsx';
 
 const NAV_TABS = [
-    { id: 'campaigns', label: 'Кампании' }, // Пока сделаем кампании первым разделом
+    { id: 'campaigns', label: 'Кампании' }, 
     { id: 'notes', label: 'Заметки' },
     { id: 'npcs', label: 'НПС' },
     { id: 'characters', label: 'Персонажи' },
@@ -27,7 +27,6 @@ export default function WorldWorkspace() {
             .catch((err) => {
                 console.error('Ошибка загрузки мира:', err);
                 alert('Ошибка: ' + (err.response?.data?.error || err.message));
-                // НЕ перенаправляем, просто показываем ошибку
             })
             .finally(() => setLoading(false));
     }, [id, navigate]);
@@ -37,7 +36,7 @@ export default function WorldWorkspace() {
     return (
         <>
             <Header />
-            {/* Панель навигации по разделам мира */}
+            {}
             <nav style={{
                 background: 'var(--panel-dark)',
                 padding: '0.5rem 2rem',
@@ -66,11 +65,11 @@ export default function WorldWorkspace() {
                 ))}
             </nav>
 
-            {/* Основной контент раздела */}
+            {}
             <div style={{ padding: '2rem' }}>
                 <h2 style={{ marginBottom: '1rem' }}>{world.name} — {NAV_TABS.find(t => t.id === activeTab)?.label}</h2>
 
-                {/* Пока рендерим только кампании, остальные разделы добавим в следующих шагах */}
+                {}
                 {activeTab === 'campaigns' && <CampaignsList worldId={id} isMaster={world.owner_id === JSON.parse(localStorage.getItem('user')).id} />}
                 {activeTab !== 'campaigns' && (
                     <div className="panel" style={{ textAlign: 'center', padding: '2rem' }}>
@@ -82,13 +81,11 @@ export default function WorldWorkspace() {
     );
 }
 
-// Вложенный компонент списка кампаний внутри мира
 function CampaignsList({ worldId, isMaster }) {
     const [campaigns, setCampaigns] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // Фильтруем кампании по world_id
         api.get(`/campaigns?world_id=${worldId}`)
             .then(res => setCampaigns(res.data))
             .catch(() => { })

@@ -7,12 +7,10 @@ let authToken;
 let worldId;
 
 beforeAll(async () => {
-    // Регистрируем тестового пользователя
     const res = await request(app)
         .post('/api/auth/register')
         .send({ email: 'test@test.ru', password: '123456', role: 'master' });
 
-    // Получаем токен
     const loginRes = await request(app)
         .post('/api/auth/login')
         .send({ email: 'test@test.ru', password: '123456' });
@@ -21,7 +19,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    // Очищаем тестовые данные
     await pool.query('DELETE FROM worlds WHERE name LIKE $1', ['Test%']);
     await pool.query('DELETE FROM users WHERE email = $1', ['test@test.ru']);
     await pool.end();

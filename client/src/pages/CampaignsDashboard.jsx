@@ -33,7 +33,6 @@ export default function CampaignsDashboard() {
 
         fetchData();
 
-        // Автообновление каждые 10 секунд для игроков
         if (user?.role === 'player') {
             const interval = setInterval(fetchData, 10000);
             return () => clearInterval(interval);
@@ -53,7 +52,6 @@ export default function CampaignsDashboard() {
             const { data } = await api.post('/campaigns/join', { access_code: accessCode });
             setJoinMessage(data.message);
             setAccessCode('');
-            // Перезагружаем список кампаний
             const campaignsRes = await api.get('/campaigns');
             setCampaigns(campaignsRes.data);
         } catch (err) {
