@@ -1,0 +1,1 @@
+C:\Users\user\source\repos\ttrpg-master-assistant\server\obj\Debug\server.esproj.CoreCompileInputs.cache

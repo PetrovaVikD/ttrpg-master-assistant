@@ -10,7 +10,6 @@ dotenv.config();
 
 const router = Router();
 
-// Регистрация
 router.post('/register', async (req, res) => {
     const { email, password, role } = req.body;
 
@@ -34,7 +33,6 @@ router.post('/register', async (req, res) => {
     }
 });
 
-// Вход
 router.post('/login', async (req, res) => {
     const { email, password } = req.body;
 
@@ -63,7 +61,6 @@ router.post('/login', async (req, res) => {
     res.json({ token, user: { id: user.id, email: user.email, role: user.role } });
 });
 
-// Получить данные текущего пользователя
 router.get('/me', authMiddleware, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -78,7 +75,6 @@ router.get('/me', authMiddleware, async (req, res) => {
 
         res.json(result.rows[0]);
     } catch (err) {
-        console.error('Error in /me:', err);
         res.status(500).json({ error: err.message });
     }
 });

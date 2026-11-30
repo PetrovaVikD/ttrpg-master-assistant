@@ -1,0 +1,51 @@
+:root {
+    --bg-light: #f5ebdc;
+    --panel-dark: #3e2723;
+    --panel-medium: #5d4037;
+    --accent: #8d6e63;
+    --text-dark: #1a1a1a;
+    --text-light: #f5ebdc;
+    --border: #6d4c41;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Georgia', serif;
+    background: var(--bg-light);
+    color: var(--text-dark);
+    min-height: 100vh;
+}
+
+.panel {
+    background: var(--panel-dark);
+    color: var(--text-light);
+    padding: 1rem;
+    border-radius: 4px;
+}
+
+button {
+    background: var(--accent);
+    color: var(--text-light);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-family: inherit;
+    border-radius: 4px;
+}
+
+    button:hover {
+        background: var(--panel-medium);
+    }
+
+input, textarea {
+    font-family: inherit;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-light);
+}
