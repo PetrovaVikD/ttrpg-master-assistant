@@ -2,16 +2,19 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api.js';
 import Header from '../components/Header.jsx';
+import NpcsList from './NpcsList.jsx';
+import LocationsList from './LocationsList.jsx';
+import CharactersList from './CharactersList.jsx';
+import BestiaryList from './BestiaryList.jsx';
+import ItemsList from './ItemsList.jsx';
 
 const NAV_TABS = [
-    { id: 'campaigns', label: 'Кампании' }, 
-    { id: 'notes', label: 'Заметки' },
+    { id: 'campaigns', label: 'Кампании' },
     { id: 'npcs', label: 'НПС' },
     { id: 'characters', label: 'Персонажи' },
     { id: 'locations', label: 'Локации' },
     { id: 'bestiary', label: 'Бестиарий' },
     { id: 'items', label: 'Предметы' },
-    { id: 'map', label: 'Карта' },
 ];
 
 export default function WorldWorkspace() {
@@ -32,11 +35,14 @@ export default function WorldWorkspace() {
     }, [id, navigate]);
 
     if (loading) return <div style={{ padding: '2rem' }}>Загрузка...</div>;
+    if (!world) return <div style={{ padding: '2rem' }}>Мир не найден</div>;
+
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const isMaster = world.owner_id === user.id;
 
     return (
         <>
             <Header />
-            {}
             <nav style={{
                 background: 'var(--panel-dark)',
                 padding: '0.5rem 2rem',
@@ -65,17 +71,14 @@ export default function WorldWorkspace() {
                 ))}
             </nav>
 
-            {}
             <div style={{ padding: '2rem' }}>
-                <h2 style={{ marginBottom: '1rem' }}>{world.name} — {NAV_TABS.find(t => t.id === activeTab)?.label}</h2>
 
-                {}
-                {activeTab === 'campaigns' && <CampaignsList worldId={id} isMaster={world.owner_id === JSON.parse(localStorage.getItem('user')).id} />}
-                {activeTab !== 'campaigns' && (
-                    <div className="panel" style={{ textAlign: 'center', padding: '2rem' }}>
-                        Раздел "{NAV_TABS.find(t => t.id === activeTab)?.label}" будет реализован в следующем шаге.
-                    </div>
-                )}
+                {activeTab === 'campaigns' && <CampaignsList worldId={id} isMaster={isMaster} />}
+                {activeTab === 'npcs' && <NpcsList worldId={id} isMaster={isMaster} />}
+                {activeTab === 'characters' && <CharactersList worldId={id} isMaster={isMaster} />}
+                {activeTab === 'locations' && <LocationsList worldId={id} isMaster={isMaster} />}
+                {activeTab === 'bestiary' && <BestiaryList worldId={id} isMaster={isMaster} />}
+                {activeTab === 'items' && <ItemsList worldId={id} isMaster={isMaster} />}
             </div>
         </>
     );

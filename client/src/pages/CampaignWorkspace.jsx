@@ -2,14 +2,16 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api.js';
 import Header from '../components/Header.jsx';
+import CampaignCharactersList from './CampaignCharactersList.jsx';
+import MasterNotesList from './MasterNotesList.jsx';
+import MapWorkspace from './MapWorkspace.jsx';
 
 const CAMPAIGN_TABS = [
     { id: 'info', label: 'Информация' },
     { id: 'participants', label: 'Участники' },
-    { id: 'notes', label: 'Заметки' },
-    { id: 'sessions', label: 'Сессии' },
     { id: 'characters', label: 'Персонажи' },
-    { id: 'party-bestiary', label: 'Групповой бестиарий' },
+    { id: 'master_notes', label: 'Заметки мастера' },
+    { id: 'maps', label: 'Карта' },
 ];
 
 export default function CampaignWorkspace() {
@@ -100,7 +102,7 @@ export default function CampaignWorkspace() {
                 ))}
             </nav>
 
-            <div style={{ padding: '2rem' }}>
+            <div style={{ padding: activeTab === 'maps' ? 0 : '2rem' }}>
                 <h2 style={{ marginBottom: '1rem' }}>{campaign.name}</h2>
 
                 {activeTab === 'info' && (
@@ -124,10 +126,42 @@ export default function CampaignWorkspace() {
                             </div>
                         )}
 
+                        {isMaster && (
+                            <div style={{ marginTop: '1.5rem', padding: '1.5rem', background: 'rgba(139, 90, 43, 0.15)', borderRadius: '8px', border: '1px solid var(--accent)', textAlign: 'center' }}>
+                                <p style={{ fontFamily: "'PT Serif', serif", margin: '0 0 1rem 0', fontSize: '1.1rem', color: '#d4c5b0' }}>
+                                    Начать игровую сессию
+                                </p>
+                                <button
+                                    onClick={() => { setActiveTab('maps'); }}
+                                    style={{
+                                        padding: '0.75rem 2rem',
+                                        background: 'var(--accent)',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '8px',
+                                        fontSize: '1rem',
+                                        fontFamily: "'PT Serif', serif",
+                                        fontWeight: 'bold',
+                                        cursor: 'pointer',
+                                        letterSpacing: '0.05em',
+                                        textTransform: 'uppercase',
+                                        transition: 'all 0.2s'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.03)'}
+                                    onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                                >
+                                    ▶ Запустить сессию
+                                </button>
+                                <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: '0.75rem 0 0 0', color: '#b8a89a' }}>
+                                    Откроется карта кампании с инструментами мастера, трекером инициативы и бросками кубиков
+                                </p>
+                            </div>
+                        )}
+
                         {/* Отладочная информация (можно убрать потом) */}
                         {isMaster && !campaign.access_code && (
                             <div style={{ marginTop: '1rem', padding: '1rem', background: '#8b0000', borderRadius: '4px', color: 'white' }}>
-                                <p>⚠️ Код доступа не найден в данных кампании</p>
+                                <p>Код доступа не найден в данных кампании</p>
                                 <p style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
                                     ID кампании: {campaign.id}, world_owner_id: {campaign.world_owner_id}, ваш ID: {currentUser.id}
                                 </p>
@@ -183,11 +217,9 @@ export default function CampaignWorkspace() {
                     </div>
                 )}
 
-                {activeTab !== 'info' && activeTab !== 'participants' && (
-                    <div className="panel" style={{ textAlign: 'center', padding: '2rem' }}>
-                        Раздел "{CAMPAIGN_TABS.find(t => t.id === activeTab)?.label}" будет реализован в следующем шаге.
-                    </div>
-                )}
+                {activeTab === 'master_notes' && <MasterNotesList campaignId={campaignId} isMaster={isMaster} />}
+                {activeTab === 'characters' && <CampaignCharactersList campaignId={campaignId} worldId={worldId} isMaster={isMaster} />}
+                {activeTab === 'maps' && <MapWorkspace campaignId={campaignId} isMaster={isMaster} />}
             </div>
         </>
     );

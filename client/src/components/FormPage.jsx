@@ -6,7 +6,8 @@ export default function FormPage({
     fields = [],
     onSubmit,
     initialData = {},
-    backPath
+    backPath,
+    children
 }) {
     const navigate = useNavigate();
     const [formData, setFormData] = useState(initialData);
