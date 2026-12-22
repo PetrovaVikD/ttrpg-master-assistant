@@ -9,6 +9,8 @@ lerna-debug.log*
 
 .vs/
 
+.env.test
+
 node_modules
 dist
 dist-ssr

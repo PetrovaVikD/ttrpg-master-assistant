@@ -10,15 +10,16 @@ dist/
 build/
 *.log
 npm-debug.log*
+obj/
+bin/
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Uploads
+# User data
 uploads/

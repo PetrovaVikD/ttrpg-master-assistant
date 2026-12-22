@@ -15,7 +15,7 @@ export default function Login() {
             const { data } = await api.post('/auth/login', { email, password });
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            const redirectPath = data.user.role === 'master' ? '/dashboard' : '/campaigns';
+            const redirectPath = data.user.role === 'master' ? '/dashboard' : '/player/campaigns';
             navigate(redirectPath);
         } catch (err) {
             setError(err.response?.data?.error || 'Ошибка входа');

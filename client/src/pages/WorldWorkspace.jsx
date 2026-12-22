@@ -7,6 +7,7 @@ import LocationsList from './LocationsList.jsx';
 import CharactersList from './CharactersList.jsx';
 import BestiaryList from './BestiaryList.jsx';
 import ItemsList from './ItemsList.jsx';
+import { useSearchParams } from 'react-router-dom';
 
 const NAV_TABS = [
     { id: 'campaigns', label: 'Кампании' },
@@ -21,7 +22,8 @@ export default function WorldWorkspace() {
     const { id } = useParams();
     const navigate = useNavigate();
     const [world, setWorld] = useState(null);
-    const [activeTab, setActiveTab] = useState('campaigns');
+    const [searchParams] = useSearchParams();
+    const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'info');
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {

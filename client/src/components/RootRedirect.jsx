@@ -12,5 +12,5 @@ export default function RootRedirect() {
         return <Navigate to="/dashboard" replace />;
     }
 
-    return <Navigate to="/campaigns" replace />;
+    return <Navigate to="/player/campaigns" replace />;
 }

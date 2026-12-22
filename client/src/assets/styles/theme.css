@@ -1,3 +1,4 @@
+
 :root {
     --bg-light: #f5ebdc;
     --panel-dark: #3e2723;
@@ -6,6 +7,15 @@
     --text-dark: #1a1a1a;
     --text-light: #f5ebdc;
     --border: #6d4c41;
+    /* Боковая панель мастера */
+    --sidebar-bg: var(--panel-dark);
+    --sidebar-card: var(--panel-medium);
+    --sidebar-inner: var(--panel-dark);
+    --sidebar-text: var(--text-light);
+    --sidebar-border: var(--border);
+    --sidebar-accent: var(--accent);
+    --sidebar-radius: 10px;
+    --sidebar-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
 * {
@@ -48,4 +58,114 @@ input, textarea {
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--bg-light);
+}
+
+/* ==================================
+   Боковая панель мастера
+   ================================== */
+
+.master-sidebar-content {
+    min-width: 0;
+    color: var(--sidebar-text);
+    overflow-wrap: anywhere;
+}
+
+    .master-sidebar-content h2,
+    .master-sidebar-content h3,
+    .master-sidebar-content h4 {
+        color: var(--sidebar-text);
+    }
+
+    .master-sidebar-content .panel {
+        background: var(--sidebar-card);
+        border: 1px solid var(--sidebar-border);
+        border-radius: var(--sidebar-radius);
+        box-shadow: var(--sidebar-shadow);
+        color: var(--sidebar-text);
+        min-width: 0;
+    }
+
+    .master-sidebar-content input:not([type="checkbox"]),
+    .master-sidebar-content select {
+        width: 100%;
+        min-width: 0;
+        background-color: var(--bg-light);
+        color: var(--text-dark);
+        border: 1px solid var(--sidebar-border);
+        border-radius: 6px;
+        font-family: inherit;
+    }
+
+        .master-sidebar-content input:focus,
+        .master-sidebar-content select:focus {
+            outline: 1px solid var(--sidebar-accent);
+        }
+
+    .master-sidebar-content input[type="checkbox"] {
+        accent-color: var(--sidebar-accent);
+    }
+
+    .master-sidebar-content .visibility-popover button:hover {
+        background: var(--sidebar-inner) !important;
+    }
+
+.sidebar-inner-block {
+    background: var(--sidebar-inner);
+    color: var(--sidebar-text);
+    border-radius: 6px;
+    padding: 0.75rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sidebar-placeholder {
+    background: var(--sidebar-inner);
+    color: var(--sidebar-accent);
+}
+
+.sidebar-tag {
+    background: var(--sidebar-inner);
+    color: var(--sidebar-text);
+    border-radius: 4px;
+    padding: 0.25rem 0.5rem;
+}
+
+/* ==================================
+   Полосы прокрутки — стиль интерфейса
+   ================================== */
+
+:root {
+    scrollbar-color: rgba(212, 197, 176, 0.42) rgba(42, 29, 25, 0.22);
+    scrollbar-width: thin;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 197, 176, 0.38) transparent;
+}
+
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-track {
+    background: rgba(42, 29, 25, 0.28);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(212, 197, 176, 0.52), rgba(139, 110, 99, 0.78));
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 10px;
+    min-height: 28px;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(232, 216, 195, 0.82), rgba(160, 119, 103, 0.95));
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+*::-webkit-scrollbar-corner { background: transparent; }
+
+.workspace-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 197, 176, 0.38) transparent;
 }

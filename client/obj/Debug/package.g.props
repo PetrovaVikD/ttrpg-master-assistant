@@ -9,6 +9,11 @@
     <PackageJsonScriptsBuild Condition="$(PackageJsonScriptsBuild) == ''">vite build</PackageJsonScriptsBuild>
     <PackageJsonScriptsLint Condition="$(PackageJsonScriptsLint) == ''">oxlint</PackageJsonScriptsLint>
     <PackageJsonScriptsPreview Condition="$(PackageJsonScriptsPreview) == ''">vite preview</PackageJsonScriptsPreview>
+    <PackageJsonScriptsTest Condition="$(PackageJsonScriptsTest) == ''">vitest</PackageJsonScriptsTest>
+    <PackageJsonScriptsTestRun Condition="$(PackageJsonScriptsTestRun) == ''">vitest run</PackageJsonScriptsTestRun>
+    <PackageJsonDependenciesRjsfCore Condition="$(PackageJsonDependenciesRjsfCore) == ''">^6.11.1</PackageJsonDependenciesRjsfCore>
+    <PackageJsonDependenciesRjsfUtils Condition="$(PackageJsonDependenciesRjsfUtils) == ''">^6.11.1</PackageJsonDependenciesRjsfUtils>
+    <PackageJsonDependenciesRjsfValidatorAjv8 Condition="$(PackageJsonDependenciesRjsfValidatorAjv8) == ''">^6.11.1</PackageJsonDependenciesRjsfValidatorAjv8>
     <PackageJsonDependenciesAxios Condition="$(PackageJsonDependenciesAxios) == ''">^1.21.1</PackageJsonDependenciesAxios>
     <PackageJsonDependenciesReact Condition="$(PackageJsonDependenciesReact) == ''">^19.3.1</PackageJsonDependenciesReact>
     <PackageJsonDependenciesReactDom Condition="$(PackageJsonDependenciesReactDom) == ''">^19.3.1</PackageJsonDependenciesReactDom>
@@ -18,9 +23,6 @@
     <PackageJsonDevdependenciesTestingLibraryUserEvent Condition="$(PackageJsonDevdependenciesTestingLibraryUserEvent) == ''">^14.6.13</PackageJsonDevdependenciesTestingLibraryUserEvent>
     <PackageJsonDevdependenciesTypesReact Condition="$(PackageJsonDevdependenciesTypesReact) == ''">^19.3.0</PackageJsonDevdependenciesTypesReact>
     <PackageJsonDevdependenciesTypesReactDom Condition="$(PackageJsonDevdependenciesTypesReactDom) == ''">^19.3.0</PackageJsonDevdependenciesTypesReactDom>
-    <PackageJsonDevdependenciesVitejsDevtools Condition="$(PackageJsonDevdependenciesVitejsDevtools) == ''">^0.8.3</PackageJsonDevdependenciesVitejsDevtools>
-    <PackageJsonDevdependenciesVitejsDevtoolsRolldown Condition="$(PackageJsonDevdependenciesVitejsDevtoolsRolldown) == ''">^0.8.3</PackageJsonDevdependenciesVitejsDevtoolsRolldown>
-    <PackageJsonDevdependenciesVitejsDevtoolsVite Condition="$(PackageJsonDevdependenciesVitejsDevtoolsVite) == ''">^0.8.3</PackageJsonDevdependenciesVitejsDevtoolsVite>
     <PackageJsonDevdependenciesVitejsPluginReact Condition="$(PackageJsonDevdependenciesVitejsPluginReact) == ''">^6.3.0</PackageJsonDevdependenciesVitejsPluginReact>
     <PackageJsonDevdependenciesJsdom Condition="$(PackageJsonDevdependenciesJsdom) == ''">^31.0.1</PackageJsonDevdependenciesJsdom>
     <PackageJsonDevdependenciesOxlint Condition="$(PackageJsonDevdependenciesOxlint) == ''">^1.94.0</PackageJsonDevdependenciesOxlint>

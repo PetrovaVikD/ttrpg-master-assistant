@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api.js';
 import Header from '../components/Header.jsx';
 import CampaignCharactersList from './CampaignCharactersList.jsx';
@@ -17,18 +17,21 @@ const CAMPAIGN_TABS = [
 export default function CampaignWorkspace() {
     const { worldId, campaignId } = useParams();
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [campaign, setCampaign] = useState(null);
     const [participants, setParticipants] = useState([]);
-    const [activeTab, setActiveTab] = useState('info');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+
+    // Активная вкладка из URL
+    const activeTab = searchParams.get('tab') || 'info';
 
     useEffect(() => {
         const fetchData = async () => {
             try {
                 const [campaignRes, participantsRes] = await Promise.all([
                     api.get(`/campaigns/${campaignId}`),
-                    api.get(`/campaigns/${campaignId}/participants`).catch(() => ({ data: [] })),
+                    api.get(`/campaigns/${campaignId}/all-participants`).catch(() => ({ data: [] })),
                 ]);
                 setCampaign(campaignRes.data);
                 setParticipants(participantsRes.data);
@@ -42,6 +45,10 @@ export default function CampaignWorkspace() {
         };
         fetchData();
     }, [campaignId, worldId, navigate]);
+
+    const handleTabChange = (tabId) => {
+        setSearchParams({ tab: tabId }, { replace: true });
+    };
 
     const handleParticipantAction = async (userId, status) => {
         try {
@@ -65,8 +72,7 @@ export default function CampaignWorkspace() {
     if (error) return <div style={{ padding: '2rem' }}>{error}</div>;
     if (!campaign) return <div style={{ padding: '2rem' }}>Кампания не найдена</div>;
 
-    // Получаем текущего пользователя из API (надёжнее, чем localStorage)
-    const userId = campaign.world_owner_id; // Это ID владельца мира
+    const userId = campaign.world_owner_id;
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
     const isMaster = currentUser.id === userId;
 
@@ -87,7 +93,7 @@ export default function CampaignWorkspace() {
                 {CAMPAIGN_TABS.map(tab => (
                     <button
                         key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
+                        onClick={() => handleTabChange(tab.id)}
                         style={{
                             background: activeTab === tab.id ? 'var(--accent)' : 'transparent',
                             color: 'var(--text-light)',
@@ -129,13 +135,24 @@ export default function CampaignWorkspace() {
                         {isMaster && (
                             <div style={{ marginTop: '1.5rem', padding: '1.5rem', background: 'rgba(139, 90, 43, 0.15)', borderRadius: '8px', border: '1px solid var(--accent)', textAlign: 'center' }}>
                                 <p style={{ fontFamily: "'PT Serif', serif", margin: '0 0 1rem 0', fontSize: '1.1rem', color: '#d4c5b0' }}>
-                                    Начать игровую сессию
+                                    {campaign.is_session_active ? 'Игровая сессия активна' : 'Начать игровую сессию'}
                                 </p>
                                 <button
-                                    onClick={() => { setActiveTab('maps'); }}
+                                    onClick={async () => {
+                                        try {
+                                            const newStatus = !campaign.is_session_active;
+                                            const { data } = await api.patch(`/campaigns/${campaign.id}/session`, {
+                                                is_active: newStatus
+                                            });
+                                            // Обновляем состояние кампании
+                                            setCampaign(prev => ({ ...prev, is_session_active: data.is_session_active }));
+                                        } catch (err) {
+                                            alert(err.response?.data?.error || 'Ошибка переключения сессии');
+                                        }
+                                    }}
                                     style={{
                                         padding: '0.75rem 2rem',
-                                        background: 'var(--accent)',
+                                        background: campaign.is_session_active ? '#8b0000' : 'var(--accent)',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '8px',
@@ -150,20 +167,12 @@ export default function CampaignWorkspace() {
                                     onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.03)'}
                                     onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
                                 >
-                                    ▶ Запустить сессию
+                                    {campaign.is_session_active ? '⏹ Остановить сессию' : '▶ Запустить сессию'}
                                 </button>
                                 <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: '0.75rem 0 0 0', color: '#b8a89a' }}>
-                                    Откроется карта кампании с инструментами мастера, трекером инициативы и бросками кубиков
-                                </p>
-                            </div>
-                        )}
-
-                        {/* Отладочная информация (можно убрать потом) */}
-                        {isMaster && !campaign.access_code && (
-                            <div style={{ marginTop: '1rem', padding: '1rem', background: '#8b0000', borderRadius: '4px', color: 'white' }}>
-                                <p>Код доступа не найден в данных кампании</p>
-                                <p style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
-                                    ID кампании: {campaign.id}, world_owner_id: {campaign.world_owner_id}, ваш ID: {currentUser.id}
+                                    {campaign.is_session_active
+                                        ? 'Игроки видят карту и могут взаимодействовать с токенами'
+                                        : 'Откроется карта кампании с инструментами мастера, трекером инициативы и бросками кубиков'}
                                 </p>
                             </div>
                         )}
@@ -219,7 +228,7 @@ export default function CampaignWorkspace() {
 
                 {activeTab === 'master_notes' && <MasterNotesList campaignId={campaignId} isMaster={isMaster} />}
                 {activeTab === 'characters' && <CampaignCharactersList campaignId={campaignId} worldId={worldId} isMaster={isMaster} />}
-                {activeTab === 'maps' && <MapWorkspace campaignId={campaignId} isMaster={isMaster} />}
+                {activeTab === 'maps' && <MapWorkspace worldId={worldId} campaignId={campaignId} isMaster={isMaster} />}
             </div>
         </>
     );

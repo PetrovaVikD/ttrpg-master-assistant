@@ -1,13 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Header from '../components/Header.jsx';
+import api from '../services/api.js';
 import PlayerLobby from './PlayerLobby.jsx';
 import PlayerWorkspace from './PlayerWorkspace.jsx';
 
 export default function PlayerCampaign() {
     const { worldId, campaignId } = useParams();
-    // Демо-состояние: запущена ли сессия мастером
-    const [sessionActive] = useState(true);
+    const [status, setStatus] = useState(null);  
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        api.get(`/player/campaigns/${campaignId}/session-status`)
+            .then(res => setStatus(res.data))
+            .catch(err => {
+                console.error(err);
+                setError(err.response?.data?.error || 'Не удалось загрузить кампанию');
+            })
+            .finally(() => setLoading(false));
+    }, [campaignId]);
+
+    if (loading) return <><Header /><div style={{ padding: '2rem' }}>Загрузка…</div></>;
+    if (error || !status) return (
+        <>
+            <Header />
+            <div style={{ padding: '2rem' }}>
+                <div className="panel" style={{ textAlign: 'center', padding: '2rem' }}>
+                    {error || 'Кампания не найдена или у вас нет доступа'}
+                </div>
+            </div>
+        </>
+    );
+
+    const sessionActive = !!status.is_session_active;
 
     return (
         <>
@@ -20,11 +46,11 @@ export default function PlayerCampaign() {
                 borderBottom: '2px solid var(--border)',
                 flexWrap: 'wrap'
             }}>
-                <Link to="/campaigns" style={{ color: 'var(--text-light)', textDecoration: 'none', marginRight: '1rem', display: 'flex', alignItems: 'center' }}>
+                <Link to="/player/campaigns" style={{ color: 'var(--text-light)', textDecoration: 'none', marginRight: '1rem', display: 'flex', alignItems: 'center' }}>
                     ← Мои кампании
                 </Link>
                 <span style={{ color: '#d4c5b0', padding: '0.5rem 0', fontFamily: "'PT Serif', serif", fontSize: '1.05rem' }}>
-                    Сокрытое в тенях
+                    {status.campaign_name}
                 </span>
                 <span style={{
                     marginLeft: 'auto',
@@ -40,7 +66,9 @@ export default function PlayerCampaign() {
                 </span>
             </nav>
 
-            {sessionActive ? <PlayerWorkspace worldId={worldId} campaignId={campaignId} /> : <PlayerLobby worldId={worldId} campaignId={campaignId} />}
+            {sessionActive
+                ? <PlayerWorkspace worldId={worldId} campaignId={campaignId} campaignName={status.campaign_name} />
+                : <PlayerLobby campaignName={status.campaign_name} />}
         </>
     );
 }

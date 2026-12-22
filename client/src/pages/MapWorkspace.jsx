@@ -1,4 +1,17 @@
-import { useState } from 'react';
+
+import { useState, useEffect, useRef } from 'react';
+import api from '../services/api.js';
+import { createMapSocket } from '../services/socket.js';
+import DiceModal from '../components/DiceModal.jsx';
+import CombatSetupModal from '../components/CombatSetupModal.jsx';
+import CombatTimerModal from '../components/CombatTimerModal.jsx';
+import NpcsList from './NpcsList.jsx';
+import CharactersList from './CharactersList.jsx';
+import LocationsList from './LocationsList.jsx';
+import BestiaryList from './BestiaryList.jsx';
+import ItemsList from './ItemsList.jsx';
+import MapTokensLayer from '../components/MapTokensLayer.jsx';
+import MapDrawingLayer from '../components/MapDrawingLayer.jsx';
 
 function HeartIcon() {
     return (
@@ -15,6 +28,7 @@ function ShieldIcon() {
         </svg>
     );
 }
+
 function Icon({ path, size = 22, color = '#d4c5b0' }) {
     return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -39,110 +53,821 @@ const ICONS = {
     chevronLeft: <polyline points="15 18 9 12 15 6" />,
 };
 
-const DEMO_MAPS = [
-    { id: 1, name: 'Таверна "Пьяный грифон"', is_active: true },
-    { id: 2, name: 'Подвалы Академии Квиоф', is_active: false },
-    { id: 3, name: 'Портовый квартал', is_active: false },
-];
-
-const DEMO_TOKENS = [
-    { id: 1, label: 'Элара', x: 35, y: 45, color: '#4a7c59', size: 40, visible: true },
-    { id: 2, label: 'Торин', x: 38, y: 48, color: '#4a7c59', size: 40, visible: true },
-    { id: 3, label: 'Мира', x: 32, y: 47, color: '#4a7c59', size: 40, visible: true },
-    { id: 4, label: 'Гоблин 1', x: 65, y: 30, color: '#8b0000', size: 36, visible: true },
-    { id: 5, label: 'Гоблин 2', x: 68, y: 35, color: '#8b0000', size: 36, visible: false },
-    { id: 6, label: 'Сундук', x: 72, y: 55, color: '#8b5a2b', size: 32, visible: true },
-];
-
-const DEMO_INITIATIVE = [
-    { id: 1, name: 'Элара', initiative: 18, hp: 38, maxHp: 38, isCurrent: true },
-    { id: 4, name: 'Гоблин 1', initiative: 15, hp: 7, maxHp: 7, isCurrent: false },
-    { id: 2, name: 'Торин', initiative: 12, hp: 52, maxHp: 52, isCurrent: false },
-    { id: 5, name: 'Гоблин 2', initiative: 9, hp: 7, maxHp: 7, isCurrent: false },
-    { id: 3, name: 'Мира', initiative: 7, hp: 34, maxHp: 34, isCurrent: false },
-];
-
-const DEMO_SIDEBAR_NPCS = [
-    { id: 1, name: 'Алдерик Квиоф', role: 'Ректор Академии' },
-    { id: 2, name: 'Лира Теневая', role: 'Торговка информацией' },
-    { id: 3, name: 'Гаррет Железный', role: 'Капитан стражи' },
-];
-
-const DEMO_SIDEBAR_LOCATIONS = [
-    { id: 1, name: 'Академия Квиоф' },
-    { id: 2, name: 'Портовый квартал' },
-    { id: 3, name: 'Таверна "Пьяный грифон"' },
-];
-
-const DEMO_SIDEBAR_CREATURES = [
-    {
-        id: 1,
-        name: 'Гоблин',
-        type: 'Гуманоид',
-        size: 'Маленький',
-        alignment: 'Нейтрально-злой',
-        hp: 7,
-        ac: 15,
-        speed: '30 фт.',
-        cr: '1/4',
-        xp: 50,
-        image_path: null,
-        stats: { str: 8, dex: 14, con: 10, int: 10, wis: 8, cha: 8 },
-        skills: ['Скрытность +6'],
-        actions: [
-            { name: 'Скимитар', type: 'Ближняя атака', description: 'Попадание: +4 к попаданию, досягаемость 5 фт. Урон: 1к6+2 рубящего урона.' }
-        ],
-    },
-    {
-        id: 2,
-        name: 'Скелет',
-        type: 'Нежить',
-        size: 'Средний',
-        alignment: 'Законно-злой',
-        hp: 13,
-        ac: 13,
-        speed: '30 фт.',
-        cr: '1/4',
-        xp: 50,
-        image_path: 'https://i.pinimg.com/1200x/8c/f9/38/8cf9388b7486c01aee6072c7cef8f424.jpg',
-        stats: { str: 10, dex: 14, con: 15, int: 6, wis: 8, cha: 5 },
-        skills: ['Восприятие +1'],
-        vulnerabilities: ['Дробящий урон'],
-        immunities: ['Усталость', 'Отравление'],
-        actions: [
-            { name: 'Короткий меч', type: 'Ближняя атака', description: 'Попадание: +4 к попаданию, досягаемость 5 фт. Урон: 1к6+2 колющего урона.' },
-            { name: 'Короткий лук', type: 'Дальняя атака', description: 'Попадание: +4 к попаданию, дистанция 80/320 фт. Урон: 1к6+2 колющего урона.' }
-        ],
-    },
-];
-const DEMO_SIDEBAR_MPS = [
-    { id: 15, name: 'Теневой клинок', class: 'Плут 8 уровня' },
-    { id: 22, name: 'Стальной щит', class: 'Воин 10 уровня' },
-    { id: 8, name: 'Лунный странник', class: 'Следопыт 7 уровня' },
-];
-
-export default function MapWorkspace({ campaignId, isMaster }) {
+export default function MapWorkspace({ campaignId, worldId, isMaster }) {
     const [activeTool, setActiveTool] = useState('select');
     const [activeLayer, setActiveLayer] = useState('tokens');
+    const [mapRefreshKey, setMapRefreshKey] = useState(0);
     const [layersDropdownOpen, setLayersDropdownOpen] = useState(false);
-    const [battleMode, setBattleMode] = useState(false);
     const [trackerVisible, setTrackerVisible] = useState(false);
-    const [tokens] = useState(DEMO_TOKENS);
-    const [initiative] = useState(DEMO_INITIATIVE);
-    const [round, setRound] = useState(1);
-    const [maps] = useState(DEMO_MAPS);
+
+    const [maps, setMaps] = useState([]);
     const [mapsDropdownOpen, setMapsDropdownOpen] = useState(false);
-    const [activeMap, setActiveMap] = useState(DEMO_MAPS[0]);
+
+    // Карта, которую мастер сейчас открыл для просмотра и подготовки.
+    const [activeMap, setActiveMap] = useState(null);
+
+    const [mapsBusy, setMapsBusy] = useState(false);
+    const [mapsError, setMapsError] = useState('');
+    const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 });
+
+    const fileInput = useRef(null);
+    const mapContext = useRef(null);
+    const viewportRef = useRef(null);
+    const dragRef = useRef(null);
+
+    const [panMode, setPanMode] = useState(false);
+    const lastDragRef = useRef(false);
+
+    const [camera, setCamera] = useState({ x: 0, y: 0, zoom: 1 });
+    const [imageSize, setImageSize] = useState(null);
+    const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+    const [panning, setPanning] = useState(false);
+
+    const imageUrl = activeMap?.background_image_path
+        ? new URL(activeMap.background_image_path, api.defaults.baseURL).href
+        : null;
+
+    useEffect(() => {
+        setCamera({ x: 0, y: 0, zoom: 1 });
+        setPanMode(false);
+        dragRef.current = null;
+        setPanning(false);
+        setImageSize(null);
+
+        if (!imageUrl) return;
+
+        const image = new Image();
+
+        image.onload = () => setImageSize({
+            width: image.naturalWidth,
+            height: image.naturalHeight
+        });
+
+        image.src = imageUrl;
+
+        return () => {
+            image.onload = null;
+        };
+    }, [activeMap?.id, imageUrl]);
+
+    useEffect(() => {
+        const el = viewportRef.current;
+
+        const observer = new ResizeObserver(() => {
+            setViewportSize({
+                width: el.clientWidth,
+                height: el.clientHeight
+            });
+        });
+
+        observer.observe(el);
+
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        const cancel = () => {
+            const drag = dragRef.current;
+            dragRef.current = null;
+
+            const el = viewportRef.current;
+
+            if (drag && el?.hasPointerCapture(drag.id)) {
+                el.releasePointerCapture(drag.id);
+            }
+
+            setPanning(false);
+            setPanMode(false);
+        };
+
+        const down = e => {
+            if (e.key === 'Escape') cancel();
+        };
+
+        window.addEventListener('keydown', down);
+        window.addEventListener('blur', cancel);
+
+        return () => {
+            window.removeEventListener('keydown', down);
+            window.removeEventListener('blur', cancel);
+        };
+    }, []);
+
+    useEffect(() => {
+        setPanMode(false);
+    }, [activeTool]);
+
+    const togglePan = e => {
+        if (
+            !imageSize ||
+            lastDragRef.current ||
+            e.target.closest?.('[data-map-token], button, input, textarea, select')
+        ) {
+            return;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        setPanMode(mode => !mode);
+    };
+
+    useEffect(() => {
+        const el = viewportRef.current;
+
+        const wheel = e => {
+            if (!imageSize) return;
+
+            e.preventDefault();
+
+            const rect = el.getBoundingClientRect();
+
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+
+            setCamera(c => {
+                const zoom = Math.max(
+                    0.25,
+                    Math.min(
+                        8,
+                        c.zoom * Math.exp(
+                            -e.deltaY *
+                            (e.deltaMode === 1
+                                ? 16
+                                : e.deltaMode === 2
+                                    ? rect.height
+                                    : 1
+                            ) * 0.0015
+                        )
+                    )
+                );
+
+                const ratio = zoom / c.zoom;
+
+                return {
+                    zoom,
+                    x: x - (x - c.x) * ratio,
+                    y: y - (y - c.y) * ratio
+                };
+            });
+        };
+
+        el.addEventListener('wheel', wheel, { passive: false });
+
+        return () => el.removeEventListener('wheel', wheel);
+    }, [imageSize]);
+
+    const startPan = e => {
+        lastDragRef.current = false;
+
+        if (
+            !imageSize ||
+            !panMode ||
+            e.button !== 0 ||
+            e.target.closest?.(
+                '[data-map-token], button, input, textarea, select'
+            )
+        ) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        dragRef.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY
+        };
+
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setPanning(true);
+    };
+
+    const movePan = e => {
+        const drag = dragRef.current;
+
+        if (!drag || drag.id !== e.pointerId) return;
+
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+
+        if (dx || dy) lastDragRef.current = true;
+
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+
+        setCamera(c => ({
+            ...c,
+            x: c.x + dx,
+            y: c.y + dy
+        }));
+    };
+
+    const stopPan = e => {
+        if (dragRef.current?.id !== e.pointerId) return;
+
+        dragRef.current = null;
+        setPanning(false);
+
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+    };
+
+    const fitScale = imageSize
+        ? Math.max(
+            viewportSize.width / imageSize.width,
+            viewportSize.height / imageSize.height
+        )
+        : 1;
+
+    const mapsUrl = `/campaigns/${campaignId}/maps`;
+
+    // ============================================
+    // WEBSOCKET: СИНХРОНИЗАЦИЯ СПИСКА КАРТ
+    // ============================================
+
+    useEffect(() => {
+        const context = {};
+        mapContext.current = context;
+
+        setMaps([]);
+        setActiveMap(null);
+        setMapsError('');
+        setMapsBusy(false);
+        setMapsDropdownOpen(false);
+
+        if (!campaignId) return;
+
+        const socket = createMapSocket(campaignId);
+
+        const current = () => mapContext.current === context;
+
+        socket.on('maps:snapshot', data => {
+            if (!current()) return;
+
+            setMaps(data);
+            setMapRefreshKey(value => value + 1);
+
+            setActiveMap(previous => {
+                // Не переключаем мастера с подготавливаемой карты
+                // при обычном обновлении состояния через WebSocket.
+                const stillExists = previous && data.find(
+                    map => String(map.id) === String(previous.id)
+                );
+
+                if (stillExists) return stillExists;
+
+                // При первом подключении открываем опубликованную карту.
+                // Если публикации нет, мастер открывает первую доступную
+                // карту только для подготовки.
+                return data.find(map => map.is_active) ??
+                    (isMaster ? data[0] ?? null : null);
+            });
+
+            setMapsError('');
+        });
+
+        // Изменились токены на любой карте этой кампании.
+        // MapTokensLayer получает новый refreshKey и повторно
+        // запрашивает токены через свой авторизованный API.
+        // Сами данные токенов через WebSocket не передаются.
+        socket.on('tokens:refresh', payload => {
+            if (!current()) return;
+
+            const changedMapId = Number(payload?.map_id);
+
+            if (!Number.isSafeInteger(changedMapId) || changedMapId <= 0) {
+                return;
+            }
+
+            setMapRefreshKey(value => value + 1);
+        });
+
+        socket.on('maps:error', message => {
+            if (current()) setMapsError(message);
+        });
+
+        socket.on('connect_error', () => {
+            if (current()) {
+                setMapsError('Нет соединения с сервером карты');
+            }
+        });
+
+        socket.on('disconnect', () => {
+            if (current()) {
+                setMapsError('Соединение с картой потеряно');
+            }
+        });
+
+        socket.on('connect', () => {
+            if (current()) setMapsError('');
+        });
+
+        socket.connect();
+
+        return () => {
+            if (current()) mapContext.current = null;
+
+            socket.removeAllListeners();
+            socket.disconnect();
+        };
+    }, [campaignId, isMaster]);
+
+    // ============================================
+    // ЗАГРУЗКА НОВОЙ КАРТЫ
+    // ============================================
+
+    const handleMapUpload = async (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+
+        if (!file || !isMaster || !campaignId || mapsBusy) return;
+
+        if (
+            !/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name) ||
+            !file.type.startsWith('image/')
+        ) {
+            alert('Выберите изображение PNG, JPEG, WebP, GIF, BMP или AVIF.');
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Размер изображения не должен превышать 5 МБ.');
+            return;
+        }
+
+        const name = window.prompt(
+            'Название карты',
+            file.name.replace(/\.[^.]+$/, '').slice(0, 100)
+        );
+
+        if (name === null) return;
+
+        if (!name.trim() || name.trim().length > 100) {
+            alert('Название должно содержать от 1 до 100 символов.');
+            return;
+        }
+
+        const context = mapContext.current;
+
+        setMapsBusy(true);
+        setMapsError('');
+
+        try {
+            const form = new FormData();
+            form.append('file', file);
+
+            const { data: uploaded } = await api.post(
+                '/upload?type=maps',
+                form
+            );
+
+            if (mapContext.current !== context) return;
+
+            const { data: map } = await api.post(mapsUrl, {
+                name: name.trim(),
+                background_image_path: uploaded.path,
+                is_active: false
+            });
+
+            if (mapContext.current !== context) return;
+
+            // Новая карта открывается мастеру,
+            // но не публикуется игрокам.
+            setMaps(prev => [map, ...prev]);
+            setActiveMap(map);
+            setMapsDropdownOpen(false);
+
+        } catch (err) {
+            if (mapContext.current === context) {
+                setMapsError(
+                    err.response?.data?.error ||
+                    'Не удалось загрузить карту'
+                );
+            }
+        } finally {
+            if (mapContext.current === context) {
+                setMapsBusy(false);
+            }
+        }
+    };
+
+    // ============================================
+    // УДАЛЕНИЕ КАРТЫ
+    // ============================================
+
+    const handleMapDelete = async (map) => {
+        if (!isMaster || !campaignId || mapsBusy) return;
+
+        if (!window.confirm(
+            `Удалить карту «${map.name}»? Это действие нельзя отменить.`
+        )) {
+            return;
+        }
+
+        const context = mapContext.current;
+
+        setMapsBusy(true);
+        setMapsError('');
+
+        try {
+            await api.delete(`${mapsUrl}/${map.id}`);
+
+            if (mapContext.current !== context) return;
+
+            const { data } = await api.get(mapsUrl);
+
+            if (mapContext.current !== context) return;
+
+            setMaps(data);
+
+            setActiveMap(previous => {
+                // Если удалена не открытая карта,
+                // оставляем мастера на прежней карте.
+                if (
+                    previous &&
+                    String(previous.id) !== String(map.id)
+                ) {
+                    return data.find(
+                        item => String(item.id) === String(previous.id)
+                    ) ??
+                        data.find(item => item.is_active) ??
+                        data[0] ??
+                        null;
+                }
+
+                // Если удалена открытая карта,
+                // показываем опубликованную или первую доступную.
+                // Публикацию другой карты не меняем.
+                return data.find(item => item.is_active) ??
+                    data[0] ??
+                    null;
+            });
+
+        } catch (err) {
+            if (mapContext.current === context) {
+                setMapsError(
+                    err.response?.data?.error ||
+                    'Не удалось удалить карту или обновить список карт'
+                );
+            }
+        } finally {
+            if (mapContext.current === context) {
+                setMapsBusy(false);
+            }
+        }
+    };
+
+    // ============================================
+    // ОТКРЫТИЕ КАРТЫ ДЛЯ МАСТЕРА
+    // ============================================
+
+    // Открытие карты не меняет её публикацию.
+    const handleMapSelect = (map) => {
+        if (!isMaster || mapsBusy) return;
+
+        setActiveMap(map);
+        setMapsDropdownOpen(false);
+    };
+
+    // ============================================
+    // ПУБЛИКАЦИЯ / СНЯТИЕ ПУБЛИКАЦИИ
+    // ============================================
+
+    const handleMapActivate = async (map, isActive) => {
+        if (!isMaster || mapsBusy) return;
+
+        const context = mapContext.current;
+
+        setMapsBusy(true);
+        setMapsError('');
+
+        try {
+            const { data } = await api.patch(
+                `${mapsUrl}/${map.id}/activate`,
+                {
+                    is_active: isActive
+                }
+            );
+
+            if (mapContext.current !== context) return;
+
+            setMaps(prev => prev.map(item => {
+                if (String(item.id) === String(data.id)) {
+                    return data;
+                }
+
+                // При публикации новой карты снимаем публикацию
+                // с предыдущей. При снятии галочки другие карты
+                // не изменяются.
+                return isActive
+                    ? { ...item, is_active: false }
+                    : item;
+            }));
+
+        } catch (err) {
+            if (mapContext.current === context) {
+                setMapsError(
+                    err.response?.data?.error ||
+                    'Не удалось изменить публикацию карты'
+                );
+            }
+        } finally {
+            if (mapContext.current === context) {
+                setMapsBusy(false);
+            }
+        }
+    };
+
+    const openMenu = (event, type) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+
+        setMenuPosition({
+            left: rect.right + 8,
+            top: rect.top
+        });
+
+        setMapsDropdownOpen(
+            type === 'maps' && !mapsDropdownOpen
+        );
+
+        setLayersDropdownOpen(
+            type === 'layers' && !layersDropdownOpen
+        );
+    };
+
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [sidebarTab, setSidebarTab] = useState('npcs');
+    const [diceModalOpen, setDiceModalOpen] = useState(false);
+
+    const [combat, setCombat] = useState(null);
+    const [combatBusy, setCombatBusy] = useState(false);
+
+    const [combatSetupOpen, setCombatSetupOpen] = useState(false);
+    const [availableParticipants, setAvailableParticipants] = useState([]);
+    const [selectedParticipants, setSelectedParticipants] = useState([]);
+
+    const [timerModalOpen, setTimerModalOpen] = useState(false);
+    const [timerName, setTimerName] = useState('');
+    const [timerColor, setTimerColor] = useState('#d4a574');
+    const [timerDuration, setTimerDuration] = useState(3);
+
+    const combatUrl = `/campaigns/${campaignId}/combat`;
+
+    const battleMode = combat?.active ?? false;
+    const round = combat?.round ?? 0;
+
+    const initiative = (combat?.participants ?? []).map(
+        (participant, index) => ({
+            ...participant,
+            isCurrent: index === combat.currentTurnIndex
+        })
+    );
+
+    useEffect(() => {
+        let cancelled = false;
+
+        setCombat(null);
+        setTrackerVisible(false);
+
+        if (campaignId) {
+            api.get(combatUrl)
+                .then(({ data }) => {
+                    if (!cancelled) {
+                        setCombat(data);
+                        setTrackerVisible(data.active);
+                    }
+                })
+                .catch(err => {
+                    console.error('Ошибка загрузки боя:', err);
+                });
+        }
+
+        return () => {
+            cancelled = true;
+        };
+    }, [campaignId]);
+
+    const executeCombatAction = async (action) => {
+        if (combatBusy) return false;
+
+        setCombatBusy(true);
+
+        try {
+            const { data } = await action();
+            setCombat(data);
+
+            return true;
+
+        } catch (err) {
+            console.error(err);
+
+            alert(
+                err.response?.data?.error ||
+                'Не удалось выполнить действие.'
+            );
+
+            return false;
+
+        } finally {
+            setCombatBusy(false);
+        }
+    };
+
+    const handleBattleToggle = async () => {
+        if (combatBusy) return;
+
+        if (battleMode) {
+            if (!window.confirm('Завершить текущий бой?')) {
+                return;
+            }
+
+            const success = await executeCombatAction(
+                () => api.post(`${combatUrl}/end`)
+            );
+
+            if (success) {
+                setTrackerVisible(false);
+            }
+
+            return;
+        }
+
+        setCombatBusy(true);
+
+        try {
+            const { data } = await api.get(
+                `${combatUrl}/available-participants`
+            );
+
+            setAvailableParticipants(data);
+            setSelectedParticipants([]);
+            setCombatSetupOpen(true);
+
+        } catch (err) {
+            console.error(err);
+            alert('Не удалось загрузить участников боя.');
+
+        } finally {
+            setCombatBusy(false);
+        }
+    };
+
+    const handleAddParticipant = (participant) => {
+        setSelectedParticipants(prev => [
+            ...prev,
+            {
+                ...participant,
+                localId: crypto.randomUUID(),
+                initiative: 0
+            }
+        ]);
+    };
+
+    const handleRemoveParticipant = (localId) => {
+        setSelectedParticipants(prev =>
+            prev.filter(p => p.localId !== localId)
+        );
+    };
+
+    const handleSetupInitiative = (localId, value) => {
+        setSelectedParticipants(prev =>
+            prev.map(p =>
+                p.localId === localId
+                    ? { ...p, initiative: value }
+                    : p
+            )
+        );
+    };
+
+    const handleStartCombat = async () => {
+        if (!selectedParticipants.length) return;
+
+        const participants = selectedParticipants.map(p => ({
+            sourceId: p.sourceId,
+            sourceType: p.sourceType,
+            initiative: Number(p.initiative)
+        }));
+
+        if (participants.some(p =>
+            !Number.isSafeInteger(p.initiative)
+        )) {
+            alert('Инициатива должна быть целым числом.');
+            return;
+        }
+
+        const success = await executeCombatAction(
+            () => api.post(`${combatUrl}/start`, {
+                participants
+            })
+        );
+
+        if (success) {
+            setCombatSetupOpen(false);
+            setTrackerVisible(true);
+        }
+    };
+
+    const handleNextTurn = () => {
+        return executeCombatAction(
+            () => api.post(`${combatUrl}/next-turn`)
+        );
+    };
+
+    const handleInitiativeChange = async (participantId, value) => {
+        const initiative = Number(value);
+
+        if (
+            String(value).trim() === '' ||
+            !Number.isSafeInteger(initiative)
+        ) {
+            alert('Инициатива должна быть целым числом.');
+            return;
+        }
+
+        await executeCombatAction(
+            () => api.patch(`${combatUrl}/initiative`, {
+                participantId,
+                initiative
+            })
+        );
+    };
+
+    const handleAddTimer = async () => {
+        const remainingTurns = Number(timerDuration);
+
+        if (
+            !timerName.trim() ||
+            !Number.isSafeInteger(remainingTurns) ||
+            remainingTurns < 1
+        ) {
+            alert('Укажи название и длительность таймера.');
+            return;
+        }
+
+        const success = await executeCombatAction(
+            () => api.post(`${combatUrl}/timers`, {
+                name: timerName,
+                color: timerColor,
+                remainingTurns
+            })
+        );
+
+        if (success) {
+            setTimerModalOpen(false);
+            setTimerName('');
+            setTimerDuration(3);
+        }
+    };
 
     const tools = [
-        { id: 'battle', icon: ICONS.battle, label: 'Режим боя', active: battleMode, onClick: () => { setBattleMode(!battleMode); setTrackerVisible(!battleMode); } },
-        { id: 'dice', icon: ICONS.dice, label: 'Бросок кубиков' },
-        { id: 'upload', icon: ICONS.upload, label: 'Загрузить карту' },
-        { id: 'token', icon: ICONS.token, label: 'Добавить токен', active: activeTool === 'token', onClick: () => setActiveTool(activeTool === 'token' ? 'select' : 'token') },
-        { id: 'fog', icon: ICONS.fog, label: 'Туман войны', active: activeTool === 'fog', onClick: () => setActiveTool(activeTool === 'fog' ? 'select' : 'fog') },
-        { id: 'brush', icon: ICONS.brush, label: 'Кисть', active: activeTool === 'brush', onClick: () => setActiveTool(activeTool === 'brush' ? 'select' : 'brush') },
+        {
+            id: 'battle',
+            icon: ICONS.battle,
+            label: 'Режим боя',
+            active: battleMode,
+            onClick: handleBattleToggle
+        },
+        {
+            id: 'dice',
+            icon: ICONS.dice,
+            label: 'Бросок кубиков',
+            onClick: () => setDiceModalOpen(true)
+        },
+        {
+            id: 'upload',
+            icon: ICONS.upload,
+            label: 'Загрузить карту',
+            onClick: () => fileInput.current?.click(),
+            disabled: !isMaster || mapsBusy || !campaignId
+        },
+        {
+            id: 'token',
+            icon: ICONS.token,
+            label: 'Добавить токен',
+            active: activeTool === 'token',
+            onClick: () => setActiveTool(
+                activeTool === 'token' ? 'select' : 'token'
+            )
+        },
+        {
+            id: 'fog',
+            icon: ICONS.fog,
+            label: 'Туман войны',
+            active: activeTool === 'fog',
+            onClick: () => setActiveTool(
+                activeTool === 'fog' ? 'select' : 'fog'
+            )
+        },
+        {
+            id: 'brush',
+            icon: ICONS.brush,
+            label: 'Кисть',
+            active: activeTool === 'brush',
+            onClick: () => setActiveTool(
+                activeTool === 'brush' ? 'select' : 'brush'
+            )
+        },
     ];
 
     const layers = [
@@ -152,41 +877,53 @@ export default function MapWorkspace({ campaignId, isMaster }) {
     ];
 
     const sidebarTabs = [
-        { id: 'npcs', label: 'НПС', items: DEMO_SIDEBAR_NPCS },
-        { id: 'mps', label: 'МПС', items: DEMO_SIDEBAR_MPS },
-        { id: 'locations', label: 'Локации', items: DEMO_SIDEBAR_LOCATIONS },
-        { id: 'creatures', label: 'Бестиарий', items: DEMO_SIDEBAR_CREATURES },
+        { id: 'npcs', label: 'НПС', items: [] },
+        { id: 'mps', label: 'МПС', items: [] },
+        { id: 'locations', label: 'Локации', items: [] },
+        { id: 'creatures', label: 'Бестиарий', items: [] },
         { id: 'items', label: 'Предметы', items: [] },
     ];
 
-    const currentSidebarTab = sidebarTabs.find(t => t.id === sidebarTab);
-
-    // Кастомный скроллбар для боковой панели
     const scrollbarStyles = `
+  .sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 197, 176, 0.3) transparent;
+  }
   .sidebar-scroll::-webkit-scrollbar {
-    width: 8px;
+    width: 4px;
+    height: 4px;
   }
   .sidebar-scroll::-webkit-scrollbar-track {
-    background: var(--panel-dark);
+    background: transparent;
   }
   .sidebar-scroll::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: rgba(212, 197, 176, 0.3);
     border-radius: 4px;
   }
   .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-    background: var(--accent);
-  }
-  .sidebar-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) var(--panel-dark);
+    background: rgba(212, 197, 176, 0.6);
   }
 `;
 
     return (
-        <div style={{ display: 'flex', height: 'calc(100vh - 121px)', minHeight: '500px', position: 'relative' }}>
+        <div style={{
+            display: 'flex',
+            height: 'calc(100vh - 121px)',
+            minHeight: '500px',
+            position: 'relative'
+        }}>
             <style>{scrollbarStyles}</style>
+
+            <input
+                ref={fileInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif"
+                onChange={handleMapUpload}
+                style={{ display: 'none' }}
+            />
+
             {/* ЛЕВАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ */}
-            <div style={{
+            <div className="workspace-scroll" style={{
                 width: '64px',
                 background: 'var(--panel-dark)',
                 borderRight: '2px solid var(--border)',
@@ -196,19 +933,34 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                 padding: '0.75rem 0',
                 gap: '0.5rem',
                 flexShrink: 0,
-                zIndex: 10
+                minHeight: 0,
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                position: 'relative',
+                zIndex: 30
             }}>
+
                 {/* Кнопка переключения карт */}
-                <div style={{ position: 'relative', width: '100%', display: 'flex', justifyContent: 'center' }}>
+                <div style={{
+                    position: 'relative',
+                    width: '100%',
+                    display: 'flex',
+                    justifyContent: 'center'
+                }}>
                     <button
-                        onClick={() => setMapsDropdownOpen(!mapsDropdownOpen)}
-                        title={`Карта: ${activeMap.name}`}
+                        onClick={event => openMenu(event, 'maps')}
+                        title={`Карта: ${activeMap?.name ?? 'Нет карты'}`}
                         style={{
                             width: '48px',
                             height: '48px',
+                            flexShrink: 0,
                             borderRadius: '8px',
-                            border: mapsDropdownOpen ? '2px solid var(--accent)' : '1px solid var(--border)',
-                            background: mapsDropdownOpen ? 'rgba(139, 90, 43, 0.3)' : 'transparent',
+                            border: mapsDropdownOpen
+                                ? '2px solid var(--accent)'
+                                : '1px solid var(--border)',
+                            background: mapsDropdownOpen
+                                ? 'rgba(139, 90, 43, 0.3)'
+                                : 'transparent',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -221,9 +973,11 @@ export default function MapWorkspace({ campaignId, isMaster }) {
 
                     {mapsDropdownOpen && (
                         <div style={{
-                            position: 'absolute',
-                            left: '56px',
-                            top: 0,
+                            position: 'fixed',
+                            left: menuPosition.left,
+                            top: menuPosition.top,
+                            maxHeight: `calc(100vh - ${menuPosition.top}px - 8px)`,
+                            overflowY: 'auto',
                             background: 'var(--panel-dark)',
                             border: '1px solid var(--border)',
                             borderRadius: '6px',
@@ -232,47 +986,173 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                             zIndex: 100,
                             boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
                         }}>
-                            <div style={{ fontSize: '0.75rem', opacity: 0.7, marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Карты кампании</div>
+                            <div style={{
+                                fontSize: '0.75rem',
+                                color: 'var(--text-light)',
+                                marginBottom: '0.5rem',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.05em'
+                            }}>
+                                Карты кампании
+                            </div>
+
+                            {maps.length === 0 && (
+                                <div style={{
+                                    color: '#d4c5b0',
+                                    fontSize: '0.85rem'
+                                }}>
+                                    {mapsBusy
+                                        ? 'Загрузка...'
+                                        : isMaster
+                                            ? 'Нет карт'
+                                            : 'Нет активной карты'}
+                                </div>
+                            )}
+
                             {maps.map(map => (
-                                <button
+                                <div
                                     key={map.id}
-                                    onClick={() => { setActiveMap(map); setMapsDropdownOpen(false); }}
                                     style={{
-                                        display: 'block',
-                                        width: '100%',
-                                        padding: '0.5rem',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.35rem',
                                         marginBottom: '0.25rem',
                                         borderRadius: '4px',
-                                        border: activeMap.id === map.id ? '1px solid var(--accent)' : '1px solid transparent',
-                                        background: activeMap.id === map.id ? 'rgba(139, 90, 43, 0.2)' : 'transparent',
-                                        color: '#d4c5b0',
-                                        cursor: 'pointer',
-                                        textAlign: 'left',
-                                        fontFamily: 'inherit',
-                                        fontSize: '0.9rem'
+                                        border: activeMap?.id === map.id
+                                            ? '1px solid var(--accent)'
+                                            : '1px solid transparent',
+                                        background: activeMap?.id === map.id
+                                            ? 'rgba(139, 90, 43, 0.2)'
+                                            : 'transparent'
                                     }}
                                 >
-                                    {map.name}
-                                </button>
+                                    {/* Название открывает карту мастеру,
+                                        но не публикует её. */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleMapSelect(map)}
+                                        disabled={mapsBusy || !isMaster}
+                                        aria-current={
+                                            activeMap?.id === map.id
+                                                ? 'true'
+                                                : undefined
+                                        }
+                                        title="Открыть карту для подготовки (не меняет видимость для игроков)"
+                                        style={{
+                                            flex: 1,
+                                            minWidth: 0,
+                                            padding: '0.5rem',
+                                            border: 'none',
+                                            background: 'transparent',
+                                            color: '#d4c5b0',
+                                            cursor: mapsBusy ? 'default' : 'pointer',
+                                            textAlign: 'left',
+                                            fontFamily: 'inherit',
+                                            fontSize: '0.9rem',
+                                            overflowWrap: 'anywhere'
+                                        }}
+                                    >
+                                        {map.name}
+                                    </button>
+
+                                    {/* Галочка отдельно управляет публикацией. */}
+                                    {isMaster && (
+                                        <label
+                                            title={map.is_active
+                                                ? 'Карта опубликована для игроков'
+                                                : 'Опубликовать карту для игроков'}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                flexShrink: 0,
+                                                width: '30px',
+                                                cursor: mapsBusy ? 'default' : 'pointer'
+                                            }}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(map.is_active)}
+                                                disabled={mapsBusy}
+                                                aria-label={`${map.is_active
+                                                    ? 'Снять публикацию'
+                                                    : 'Опубликовать'} карты «${map.name}»`}
+                                                onChange={event => handleMapActivate(
+                                                    map,
+                                                    event.target.checked
+                                                )}
+                                                style={{
+                                                    width: '16px',
+                                                    height: '16px',
+                                                    accentColor: 'var(--accent)',
+                                                    cursor: mapsBusy
+                                                        ? 'default'
+                                                        : 'pointer'
+                                                }}
+                                            />
+                                        </label>
+                                    )}
+
+                                    {isMaster && (
+                                        <button
+                                            type="button"
+                                            title={`Удалить карту «${map.name}»`}
+                                            aria-label={`Удалить карту «${map.name}»`}
+                                            disabled={mapsBusy}
+                                            onClick={() => handleMapDelete(map)}
+                                            style={{
+                                                flexShrink: 0,
+                                                width: '30px',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                padding: 0,
+                                                border: 'none',
+                                                background: 'transparent',
+                                                cursor: mapsBusy ? 'default' : 'pointer'
+                                            }}
+                                        >
+                                            <Icon
+                                                size={16}
+                                                path={
+                                                    <>
+                                                        <path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
+                                                    </>
+                                                }
+                                            />
+                                        </button>
+                                    )}
+                                </div>
                             ))}
                         </div>
                     )}
                 </div>
 
-                <div style={{ width: '40px', height: '1px', background: 'var(--border)', margin: '0.25rem 0' }} />
+                <div style={{
+                    width: '40px',
+                    height: '1px',
+                    flexShrink: 0,
+                    background: 'var(--border)',
+                    margin: '0.25rem 0'
+                }} />
 
                 {/* Основные инструменты */}
                 {tools.map(tool => (
                     <button
                         key={tool.id}
                         onClick={tool.onClick}
+                        disabled={tool.disabled}
                         title={tool.label}
                         style={{
                             width: '48px',
                             height: '48px',
                             borderRadius: '8px',
-                            border: tool.active ? '2px solid var(--accent)' : '1px solid var(--border)',
-                            background: tool.active ? 'rgba(139, 90, 43, 0.3)' : 'transparent',
+                            border: tool.active
+                                ? '2px solid var(--accent)'
+                                : '1px solid var(--border)',
+                            background: tool.active
+                                ? 'rgba(139, 90, 43, 0.3)'
+                                : 'transparent',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -285,19 +1165,33 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                     </button>
                 ))}
 
-                <div style={{ width: '40px', height: '1px', background: 'var(--border)', margin: '0.25rem 0' }} />
+                <div style={{
+                    width: '40px',
+                    height: '1px',
+                    background: 'var(--border)',
+                    margin: '0.25rem 0'
+                }} />
 
-                {/* Кнопка слоёв с выпадающим списком */}
-                <div style={{ position: 'relative', width: '100%', display: 'flex', justifyContent: 'center' }}>
+                {/* Кнопка слоёв */}
+                <div style={{
+                    position: 'relative',
+                    width: '100%',
+                    display: 'flex',
+                    justifyContent: 'center'
+                }}>
                     <button
-                        onClick={() => setLayersDropdownOpen(!layersDropdownOpen)}
+                        onClick={event => openMenu(event, 'layers')}
                         title={`Слой: ${layers.find(l => l.id === activeLayer)?.label}`}
                         style={{
                             width: '48px',
                             height: '48px',
                             borderRadius: '8px',
-                            border: layersDropdownOpen || activeLayer !== 'bg' ? '2px solid var(--accent)' : '1px solid var(--border)',
-                            background: layersDropdownOpen ? 'rgba(139, 90, 43, 0.3)' : 'transparent',
+                            border: layersDropdownOpen || activeLayer !== 'bg'
+                                ? '2px solid var(--accent)'
+                                : '1px solid var(--border)',
+                            background: layersDropdownOpen
+                                ? 'rgba(139, 90, 43, 0.3)'
+                                : 'transparent',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -310,9 +1204,11 @@ export default function MapWorkspace({ campaignId, isMaster }) {
 
                     {layersDropdownOpen && (
                         <div style={{
-                            position: 'absolute',
-                            left: '56px',
-                            top: 0,
+                            position: 'fixed',
+                            left: menuPosition.left,
+                            top: menuPosition.top,
+                            maxHeight: `calc(100vh - ${menuPosition.top}px - 8px)`,
+                            overflowY: 'auto',
                             background: 'var(--panel-dark)',
                             border: '1px solid var(--border)',
                             borderRadius: '6px',
@@ -321,19 +1217,35 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                             zIndex: 100,
                             boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
                         }}>
-                            <div style={{ fontSize: '0.75rem', opacity: 0.7, marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Слои карты</div>
+                            <div style={{
+                                fontSize: '0.75rem',
+                                opacity: 0.7,
+                                marginBottom: '0.5rem',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.05em'
+                            }}>
+                                Слои карты
+                            </div>
+
                             {layers.map(layer => (
                                 <button
                                     key={layer.id}
-                                    onClick={() => { setActiveLayer(layer.id); setLayersDropdownOpen(false); }}
+                                    onClick={() => {
+                                        setActiveLayer(layer.id);
+                                        setLayersDropdownOpen(false);
+                                    }}
                                     style={{
                                         display: 'block',
                                         width: '100%',
                                         padding: '0.5rem',
                                         marginBottom: '0.25rem',
                                         borderRadius: '4px',
-                                        border: activeLayer === layer.id ? '1px solid var(--accent)' : '1px solid transparent',
-                                        background: activeLayer === layer.id ? 'rgba(139, 90, 43, 0.2)' : 'transparent',
+                                        border: activeLayer === layer.id
+                                            ? '1px solid var(--accent)'
+                                            : '1px solid transparent',
+                                        background: activeLayer === layer.id
+                                            ? 'rgba(139, 90, 43, 0.2)'
+                                            : 'transparent',
                                         color: '#d4c5b0',
                                         cursor: 'pointer',
                                         textAlign: 'left',
@@ -351,9 +1263,17 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                 {/* Дополнительные кнопки боя */}
                 {battleMode && (
                     <>
-                        <div style={{ width: '40px', height: '1px', background: 'var(--border)', margin: '0.25rem 0' }} />
+                        <div style={{
+                            width: '40px',
+                            height: '1px',
+                            background: 'var(--border)',
+                            margin: '0.25rem 0'
+                        }} />
+
                         <button
                             title="Завершить ход"
+                            onClick={handleNextTurn}
+                            disabled={combatBusy}
                             style={{
                                 width: '48px',
                                 height: '48px',
@@ -369,8 +1289,11 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                         >
                             <Icon path={ICONS.finishTurn} color="white" />
                         </button>
+
                         <button
                             title="Добавить таймер"
+                            onClick={() => setTimerModalOpen(true)}
+                            disabled={combatBusy}
                             style={{
                                 width: '48px',
                                 height: '48px',
@@ -390,7 +1313,14 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                 )}
 
                 {/* Кнопка сворачивания правой панели */}
-                <div style={{ marginTop: 'auto', width: '40px', height: '1px', background: 'var(--border)', margin: '0.25rem 0' }} />
+                <div style={{
+                    marginTop: 'auto',
+                    width: '40px',
+                    height: '1px',
+                    background: 'var(--border)',
+                    margin: '0.25rem 0'
+                }} />
+
                 <button
                     onClick={() => setSidebarOpen(!sidebarOpen)}
                     title={sidebarOpen ? 'Скрыть панель' : 'Показать панель'}
@@ -407,58 +1337,135 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                         color: '#d4c5b0'
                     }}
                 >
-                    <Icon path={sidebarOpen ? ICONS.chevronRight : ICONS.chevronLeft} size={18} />
+                    <Icon
+                        path={sidebarOpen ? ICONS.chevronRight : ICONS.chevronLeft}
+                        size={18}
+                    />
                 </button>
             </div>
 
-            {/* КАРТА (основная часть) */}
-            <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-                <div style={{
-                    position: 'absolute',
-                    inset: 0,
-                    backgroundImage: 'url(https://i.pinimg.com/736x/c5/b9/c8/c5b9c8585339876309aece41b5212c9b.jpg)',
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    filter: 'brightness(0.85)'
-                }} />
+            {/* КАРТА */}
+            <div style={{
+                flex: 1,
+                position: 'relative',
+                overflow: 'hidden'
+            }}>
+                <div
+                    ref={viewportRef}
+                    onPointerDownCapture={startPan}
+                    onPointerMove={movePan}
+                    onPointerUp={stopPan}
+                    onPointerCancel={stopPan}
+                    onLostPointerCapture={stopPan}
+                    onDoubleClick={togglePan}
+                    style={{
+                        position: 'absolute',
+                        inset: 0,
+                        overflow: 'hidden',
+                        background: 'var(--panel-dark)',
+                        cursor: panning
+                            ? 'grabbing'
+                            : panMode
+                                ? 'grab'
+                                : undefined,
+                        userSelect: 'none'
+                    }}
+                >
+                    <div style={{
+                        position: 'absolute',
+                        left: '50%',
+                        top: '50%',
+                        width: imageSize?.width || viewportSize.width,
+                        height: imageSize?.height || viewportSize.height,
+                        transformOrigin: 'center',
+                        transform: `translate(-50%, -50%) translate(${camera.x}px, ${camera.y}px) scale(${fitScale * camera.zoom})`
+                    }}>
+                        <div style={{
+                            position: 'absolute',
+                            inset: 0,
+                            backgroundImage: activeMap?.background_image_path
+                                ? `url("${new URL(activeMap.background_image_path, api.defaults.baseURL).href}")`
+                                : 'none',
+                            backgroundColor: 'var(--panel-dark)',
+                            backgroundSize: '100% 100%',
+                            backgroundPosition: 'center',
+                            filter: 'brightness(0.85)'
+                        }} />
 
-                {activeLayer === 'master' && (
+                        {activeMap && activeLayer === 'master' && (
+                            <div style={{
+                                position: 'absolute',
+                                inset: 0,
+                                background: 'repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(139, 0, 0, 0.1) 20px, rgba(139, 0, 0, 0.1) 40px)',
+                                pointerEvents: 'none'
+                            }} />
+                        )}
+
+                        <MapTokensLayer
+                            map={activeMap}
+                            worldId={worldId}
+                            activeTool={activeTool}
+                            activeLayer={activeLayer}
+                            isMaster={isMaster}
+                            panMode={panMode}
+                            viewportElement={viewportRef.current}
+                            refreshKey={mapRefreshKey}
+                        />
+                        {activeMap && (
+                            <MapDrawingLayer
+                                map={activeMap}
+                                campaignId={campaignId}
+                                activeTool={activeTool}
+                                activeLayer={activeLayer}
+                                isMaster={isMaster}
+                                onSaved={data => {
+                                    setActiveMap(current => current ? {
+                                        ...current,
+                                        drawing_layer: data?.drawing_layer ?? current.drawing_layer,
+                                        master_layer: data?.master_layer ?? current.master_layer,
+                                        fog_of_war: data?.fog_of_war ?? current.fog_of_war
+                                    } : current);
+                                }}
+                            />
+                        )}
+                    </div>
+                </div>
+
+                {!activeMap && (
                     <div style={{
                         position: 'absolute',
                         inset: 0,
-                        background: 'repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(139, 0, 0, 0.1) 20px, rgba(139, 0, 0, 0.1) 40px)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--text-light)',
                         pointerEvents: 'none'
-                    }} />
+                    }}>
+                        {mapsBusy
+                            ? 'Загрузка карты...'
+                            : isMaster
+                                ? 'Загрузите карту'
+                                : 'Мастер ещё не активировал карту'}
+                    </div>
                 )}
 
-                {tokens.filter(t => t.visible || isMaster).map(token => (
+                {mapsError && (
                     <div
-                        key={token.id}
+                        role="alert"
                         style={{
                             position: 'absolute',
-                            left: `${token.x}%`,
-                            top: `${token.y}%`,
-                            width: `${token.size}px`,
-                            height: `${token.size}px`,
-                            transform: 'translate(-50%, -50%)',
-                            borderRadius: '50%',
-                            background: token.color,
-                            border: '2px solid white',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'white',
-                            fontSize: '0.7rem',
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                            opacity: token.visible ? 1 : 0.5
+                            top: '4rem',
+                            left: '1rem',
+                            right: '1rem',
+                            padding: '0.5rem',
+                            background: 'var(--panel-dark)',
+                            color: '#ffb4a9',
+                            zIndex: 11
                         }}
-                        title={token.label}
                     >
-                        {token.label.charAt(0)}
+                        {mapsError}
                     </div>
-                ))}
+                )}
 
                 {/* Индикаторы вверху карты */}
                 <div style={{
@@ -482,6 +1489,7 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                             БОЙ • Раунд {round}
                         </div>
                     )}
+
                     <div style={{
                         background: 'var(--panel-dark)',
                         color: '#d4c5b0',
@@ -490,13 +1498,13 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                         fontSize: '0.85rem',
                         border: '1px solid var(--border)'
                     }}>
-                        {activeMap.name} • Слой: {layers.find(l => l.id === activeLayer)?.label}
+                        {activeMap?.name ?? 'Нет карты'} • Слой: {layers.find(l => l.id === activeLayer)?.label}
                     </div>
                 </div>
 
                 {/* Трекер инициативы */}
-                {battleMode && trackerVisible && (
-                    <div style={{
+                {battleMode && (
+                    <div className="workspace-scroll" style={{
                         position: 'absolute',
                         bottom: 0,
                         left: 0,
@@ -504,76 +1512,229 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                         background: 'var(--panel-dark)',
                         borderTop: '2px solid var(--border)',
                         zIndex: 10,
-                        maxHeight: '180px',
-                        overflow: 'hidden'
+                        maxHeight: '40%',
+                        overflowY: 'auto'
                     }}>
                         <div style={{
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             padding: '0.5rem 1rem',
-                            borderBottom: '1px solid var(--border)'
+                            borderBottom: trackerVisible
+                                ? '1px solid var(--border)'
+                                : 'none',
                         }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                <strong style={{ fontFamily: "'PT Serif', serif", color: '#d4c5b0', fontSize: '1rem' }}>Трекер инициативы</strong>
-                                <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>Раунд {round}</span>
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '1rem'
+                            }}>
+                                <strong style={{
+                                    fontFamily: "'PT Serif', serif",
+                                    color: '#d4c5b0',
+                                    fontSize: '1rem'
+                                }}>
+                                    Трекер инициативы
+                                </strong>
+
+                                <span style={{
+                                    fontSize: '0.85rem',
+                                    opacity: 0.7,
+                                    color: '#d4c5b0'
+                                }}>
+                                    Раунд {round}
+                                </span>
                             </div>
-                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+
+                            <div style={{
+                                display: 'flex',
+                                gap: '0.5rem'
+                            }}>
                                 <button
-                                    onClick={() => setRound(r => r + 1)}
-                                    style={{ padding: '0.3rem 0.75rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'transparent', color: '#d4c5b0', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}
+                                    onClick={handleNextTurn}
+                                    disabled={combatBusy}
+                                    style={{
+                                        padding: '0.3rem 0.75rem',
+                                        borderRadius: '4px',
+                                        border: '1px solid var(--border)',
+                                        background: 'transparent',
+                                        color: '#d4c5b0',
+                                        cursor: 'pointer',
+                                        fontFamily: 'inherit',
+                                        fontSize: '0.85rem'
+                                    }}
                                 >
-                                    След. раунд
+                                    След. ход
                                 </button>
+
                                 <button
-                                    onClick={() => setTrackerVisible(false)}
-                                    style={{ padding: '0.3rem 0.5rem', borderRadius: '4px', border: 'none', background: 'transparent', color: '#d4c5b0', cursor: 'pointer' }}
+                                    onClick={() => setTrackerVisible(prev => !prev)}
+                                    title={trackerVisible
+                                        ? 'Свернуть трекер'
+                                        : 'Развернуть трекер'}
+                                    aria-expanded={trackerVisible}
+                                    style={{
+                                        background: 'transparent',
+                                        border: 'none',
+                                        color: '#d4c5b0',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center'
+                                    }}
                                 >
-                                    <Icon path={ICONS.close} size={16} />
+                                    <Icon
+                                        path={
+                                            <polyline points={
+                                                trackerVisible
+                                                    ? '6 9 12 15 18 9'
+                                                    : '6 15 12 9 18 15'
+                                            } />
+                                        }
+                                        size={18}
+                                    />
                                 </button>
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '0.5rem', padding: '0.5rem 1rem', overflowX: 'auto' }}>
-                            {initiative.map(p => (
-                                <div
-                                    key={p.id}
-                                    style={{
-                                        minWidth: '140px',
-                                        padding: '0.5rem',
-                                        borderRadius: '6px',
-                                        border: p.isCurrent ? '2px solid var(--accent)' : '1px solid var(--border)',
-                                        background: p.isCurrent ? 'rgba(139, 90, 43, 0.3)' : 'var(--panel-medium)',
-                                        position: 'relative'
-                                    }}
-                                >
-                                    {p.isCurrent && (
-                                        <div style={{
-                                            position: 'absolute',
-                                            top: '-6px',
-                                            right: '-6px',
-                                            width: '16px',
-                                            height: '16px',
-                                            borderRadius: '50%',
-                                            background: 'var(--accent)',
-                                            border: '2px solid white'
-                                        }} />
-                                    )}
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.25rem' }}>
-                                        <strong style={{ fontSize: '0.9rem', color: '#d4c5b0' }}>{p.name}</strong>
-                                        <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>#{p.initiative}</span>
-                                    </div>
-                                    <div style={{ fontSize: '0.75rem', opacity: 0.8 }}>ОЗ: {p.hp}/{p.maxHp}</div>
-                                    <div style={{ height: '4px', background: 'var(--border)', borderRadius: '2px', marginTop: '0.25rem', overflow: 'hidden' }}>
-                                        <div style={{
-                                            height: '100%',
-                                            width: `${(p.hp / p.maxHp) * 100}%`,
-                                            background: p.hp / p.maxHp > 0.5 ? '#4a7c59' : p.hp / p.maxHp > 0.25 ? '#c09030' : '#8b0000'
-                                        }} />
-                                    </div>
+                        {trackerVisible && (
+                            <>
+                                <div className="workspace-scroll" style={{
+                                    display: 'flex',
+                                    gap: '0.5rem',
+                                    padding: '0.5rem 1rem',
+                                    overflowX: 'auto'
+                                }}>
+                                    {initiative.map(p => (
+                                        <div
+                                            key={p.id}
+                                            style={{
+                                                minWidth: '190px',
+                                                flexShrink: 0,
+                                                padding: '0.5rem',
+                                                borderRadius: '6px',
+                                                border: p.isCurrent
+                                                    ? '2px solid var(--accent)'
+                                                    : '1px solid var(--border)',
+                                                background: p.isCurrent
+                                                    ? 'rgba(139, 90, 43, 0.3)'
+                                                    : 'var(--panel-medium)',
+                                                position: 'relative'
+                                            }}
+                                        >
+                                            {p.isCurrent && (
+                                                <div style={{
+                                                    position: 'absolute',
+                                                    top: '-6px',
+                                                    right: '-6px',
+                                                    width: '16px',
+                                                    height: '16px',
+                                                    borderRadius: '50%',
+                                                    background: 'var(--accent)',
+                                                    border: '2px solid white'
+                                                }} />
+                                            )}
+
+                                            <div style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'baseline',
+                                                gap: '0.5rem',
+                                                marginBottom: '0.25rem'
+                                            }}>
+                                                <strong style={{
+                                                    fontSize: '0.9rem',
+                                                    color: '#d4c5b0',
+                                                    flex: 1,
+                                                    minWidth: 0,
+                                                    overflowWrap: 'break-word',
+                                                    wordBreak: 'normal'
+                                                }}>
+                                                    {p.name}
+                                                </strong>
+
+                                                <input
+                                                    key={`${p.id}-${p.initiative}`}
+                                                    type="number"
+                                                    step="1"
+                                                    title="Инициатива"
+                                                    defaultValue={p.initiative}
+                                                    disabled={combatBusy}
+                                                    onBlur={e => {
+                                                        if (e.target.value !== String(p.initiative)) {
+                                                            handleInitiativeChange(
+                                                                p.id,
+                                                                e.target.value
+                                                            );
+                                                        }
+                                                    }}
+                                                    onKeyDown={e => {
+                                                        if (e.key === 'Enter') {
+                                                            e.currentTarget.blur();
+                                                        }
+                                                    }}
+                                                    style={{
+                                                        width: '48px',
+                                                        minWidth: 0,
+                                                        boxSizing: 'border-box',
+                                                        flexShrink: 0,
+                                                        padding: '0.25rem',
+                                                        fontSize: '0.75rem',
+                                                        color: '#d4c5b0',
+                                                        background: 'transparent',
+                                                        border: '1px solid var(--border)',
+                                                        borderRadius: '4px',
+                                                        textAlign: 'center',
+                                                        fontFamily: 'inherit'
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
+
+                                {/* Таймеры боя */}
+                                {combat?.timers?.length > 0 && (
+                                    <div style={{
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        gap: '0.5rem',
+                                        padding: '0.5rem 1rem',
+                                        borderTop: '1px solid var(--border)'
+                                    }}>
+                                        {combat.timers.map(timer => (
+                                            <div
+                                                key={timer.id}
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '0.5rem',
+                                                    padding: '0.3rem 0.6rem',
+                                                    border: `1px solid ${timer.color}`,
+                                                    borderRadius: '4px',
+                                                    fontSize: '0.85rem'
+                                                }}
+                                            >
+                                                <Icon
+                                                    path={ICONS.timer}
+                                                    size={16}
+                                                    color={timer.color}
+                                                />
+
+                                                <span style={{ color: '#d4c5b0' }}>
+                                                    {timer.name}
+                                                </span>
+
+                                                <strong style={{
+                                                    color: timer.color
+                                                }}>
+                                                    {timer.remainingTurns}
+                                                </strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </div>
                 )}
             </div>
@@ -590,7 +1751,7 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                     flexShrink: 0,
                     zIndex: 10
                 }}>
-                    {/* Вкладки — только текст, без иконок */}
+                    {/* Вкладки */}
                     <div style={{
                         display: 'flex',
                         borderBottom: '2px solid var(--border)',
@@ -603,10 +1764,16 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                                 style={{
                                     flex: 1,
                                     padding: '0.9rem 0.5rem',
-                                    background: sidebarTab === tab.id ? 'var(--panel-medium)' : 'transparent',
+                                    background: sidebarTab === tab.id
+                                        ? 'var(--panel-medium)'
+                                        : 'transparent',
                                     border: 'none',
-                                    borderBottom: sidebarTab === tab.id ? '3px solid var(--accent)' : 'none',
-                                    color: sidebarTab === tab.id ? '#fff' : '#d4c5b0',
+                                    borderBottom: sidebarTab === tab.id
+                                        ? '3px solid var(--accent)'
+                                        : 'none',
+                                    color: sidebarTab === tab.id
+                                        ? '#fff'
+                                        : '#d4c5b0',
                                     cursor: 'pointer',
                                     fontFamily: 'inherit',
                                     fontSize: '0.95rem'
@@ -617,162 +1784,100 @@ export default function MapWorkspace({ campaignId, isMaster }) {
                         ))}
                     </div>
 
-                    <div className="sidebar-scroll" style={{ flex: 1, overflowY: 'auto', padding: '0.75rem' }}>
-                        <h3 style={{ fontFamily: "'PT Serif', serif", margin: '0 0 0.75rem 0', fontSize: '1rem', color: '#d4c5b0' }}>
-                            {currentSidebarTab.label}
-                        </h3>
+                    <div
+                        className="sidebar-scroll"
+                        style={{
+                            flex: 1,
+                            overflowY: 'auto',
+                            padding: '0.75rem',
+                            minWidth: 0
+                        }}
+                    >
+                        {isMaster && (
+                            <>
+                                {sidebarTab === 'npcs' && (
+                                    <NpcsList
+                                        key={worldId}
+                                        worldId={worldId}
+                                        isMaster={isMaster}
+                                        compact
+                                    />
+                                )}
 
-                        {currentSidebarTab.items.length === 0 ? (
-                            <div style={{ textAlign: 'center', padding: '2rem', opacity: 0.6, fontSize: '0.9rem' }}>
-                                Пусто
-                            </div>
-                        ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                    {currentSidebarTab.id === 'creatures' ? (
-                                        // Карточки бестиария (стиль BestiaryList)
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                            {currentSidebarTab.items.map(creature => (
-                                                <div key={creature.id} style={{ background: 'var(--panel-medium)', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden', color: '#d4c5b0' }}>
-                                                    {/* Фото + основная инфо */}
-                                                    <div style={{ display: 'flex', gap: '0.75rem', padding: '0.75rem' }}>
-                                                        <div style={{
-                                                            width: '80px', height: '100px', borderRadius: '6px', flexShrink: 0,
-                                                            background: creature.image_path ? `url(${creature.image_path}) center/cover` : '#4a3b32',
-                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                            color: '#8b7b6f', fontSize: '2rem', fontFamily: "'PT Serif', serif"
-                                                        }}>
-                                                            {creature.image_path ? null : creature.name.charAt(0)}
-                                                        </div>
-                                                        <div style={{ flex: 1, minWidth: 0 }}>
-                                                            <h4 style={{ fontFamily: "'PT Serif', serif", margin: '0 0 0.25rem 0', fontSize: '1.05rem', color: '#d4c5b0' }}>
-                                                                {creature.name}
-                                                            </h4>
-                                                            <p style={{ fontSize: '0.8rem', margin: '0 0 0.5rem 0', color: '#b8a89a' }}>
-                                                                {creature.size} {creature.type}, {creature.alignment}
-                                                            </p>
-                                                            <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem', alignItems: 'center', color: '#d4c5b0' }}>
-                                                                <span>КБ {creature.ac}</span>
-                                                                <span>{creature.hp} хитов</span>
-                                                            </div>
-                                                            <div style={{ fontSize: '0.75rem', marginTop: '0.25rem', color: '#b8a89a' }}>
-                                                                Скорость: {creature.speed}
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                                {sidebarTab === 'mps' && (
+                                    <CharactersList
+                                        key={worldId}
+                                        worldId={worldId}
+                                        isMaster={isMaster}
+                                        characterType="mpc"
+                                        compact
+                                    />
+                                )}
 
-                                                    {/* Характеристики */}
-                                                    <div style={{
-                                                        display: 'grid',
-                                                        gridTemplateColumns: 'repeat(6, 1fr)',
-                                                        gap: '0.25rem',
-                                                        padding: '0.5rem 0.75rem',
-                                                        background: 'rgba(0,0,0,0.2)',
-                                                        borderTop: '1px solid var(--border)',
-                                                        borderBottom: '1px solid var(--border)'
-                                                    }}>
-                                                        {['str', 'dex', 'con', 'int', 'wis', 'cha'].map(stat => {
-                                                            const value = creature.stats[stat];
-                                                            const modifier = Math.floor((value - 10) / 2);
-                                                            const modifierStr = modifier >= 0 ? `+${modifier}` : `${modifier}`;
-                                                            return (
-                                                                <div key={stat} style={{ textAlign: 'center', padding: '0.25rem 0' }}>
-                                                                    <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: '#b8a89a' }}>
-                                                                        {stat === 'str' ? 'СИЛ' : stat === 'dex' ? 'ЛОВ' : stat === 'con' ? 'ТЕЛ' : stat === 'int' ? 'ИНТ' : stat === 'wis' ? 'МДР' : 'ХАР'}
-                                                                    </div>
-                                                                    <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: '#d4c5b0' }}>{modifierStr}</div>
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
+                                {sidebarTab === 'locations' && (
+                                    <LocationsList
+                                        key={worldId}
+                                        worldId={worldId}
+                                        isMaster={isMaster}
+                                        compact
+                                    />
+                                )}
 
-                                                    {/* Навыки */}
-                                                    {creature.skills && creature.skills.length > 0 && (
-                                                        <div style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid var(--border)' }}>
-                                                            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '0.35rem', color: '#fff', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                                                Навыки
-                                                            </div>
-                                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                                                                {creature.skills.map((skill, i) => (
-                                                                    <span
-                                                                        key={i}
-                                                                        style={{
-                                                                            background: 'rgba(255, 255, 255, 0.1)',
-                                                                            padding: '0.2rem 0.5rem',
-                                                                            borderRadius: '4px',
-                                                                            fontSize: '0.8rem',
-                                                                            color: '#d4c5b0',
-                                                                            border: '1px solid rgba(255, 255, 255, 0.3)'
-                                                                        }}
-                                                                    >
-                                                                        {skill}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    )}
+                                {sidebarTab === 'creatures' && (
+                                    <BestiaryList
+                                        key={worldId}
+                                        worldId={worldId}
+                                        isMaster={isMaster}
+                                        compact
+                                    />
+                                )}
 
-                                                    {/* Уровень опасности */}
-                                                    <div style={{ padding: '0.5rem 0.75rem', fontSize: '0.8rem', borderBottom: '1px solid var(--border)', color: '#d4c5b0' }}>
-                                                        <strong>Опасность:</strong> {creature.cr} ({creature.xp} опыта)
-                                                    </div>
-
-                                                    {/* Действия */}
-                                                    {creature.actions && creature.actions.length > 0 && (
-                                                        <div style={{ padding: '0.5rem 0.75rem 0.75rem 0.75rem' }}>
-                                                            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '0.5rem', color: '#fff', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                                                Действия
-                                                            </div>
-                                                            {creature.actions.map((action, i) => (
-                                                                <div key={i} style={{ marginBottom: i < creature.actions.length - 1 ? '0.5rem' : 0 }}>
-                                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                                                                        <strong style={{ fontFamily: "'PT Serif', serif", fontSize: '0.85rem', color: '#d4c5b0' }}>{action.name}.</strong>
-                                                                        <span style={{ fontSize: '0.7rem', fontStyle: 'italic', color: '#b8a89a' }}>{action.type}</span>
-                                                                    </div>
-                                                                    <p style={{ fontSize: '0.8rem', margin: '0.15rem 0 0 0', lineHeight: '1.3', color: '#d4c5b0' }}>
-                                                                        {action.description}
-                                                                    </p>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : currentSidebarTab.items.length === 0 ? (
-                                        <div style={{ textAlign: 'center', padding: '2rem', opacity: 0.6, fontSize: '0.9rem' }}>
-                                            Пусто
-                                        </div>
-                                    ) : (
-                                        // Обычный список для остальных вкладок
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                            {currentSidebarTab.items.map(item => (
-                                                <div
-                                                    key={item.id}
-                                                    style={{
-                                                        padding: '0.75rem',
-                                                        background: 'var(--panel-medium)',
-                                                        borderRadius: '6px',
-                                                        border: '1px solid var(--border)',
-                                                        cursor: 'pointer',
-                                                        transition: 'all 0.2s'
-                                                    }}
-                                                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
-                                                    onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
-                                                >
-                                                    <div style={{ fontWeight: 'bold', fontSize: '0.95rem', color: '#d4c5b0', marginBottom: '0.25rem' }}>
-                                                        {item.name}
-                                                    </div>
-                                                    {item.role && <div style={{ fontSize: '0.8rem', opacity: 0.7, fontStyle: 'italic' }}>{item.role}</div>}
-                                                    {item.class && <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>{item.class}</div>}
-                                                    {item.type && <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>{item.type}</div>}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                            </div>
+                                {sidebarTab === 'items' && (
+                                    <ItemsList
+                                        key={worldId}
+                                        worldId={worldId}
+                                        isMaster={isMaster}
+                                        compact
+                                    />
+                                )}
+                            </>
                         )}
                     </div>
                 </div>
+            )}
+
+            {/* МОДАЛКА КУБИКОВ */}
+            {diceModalOpen && (
+                <DiceModal
+                    onClose={() => setDiceModalOpen(false)}
+                />
+            )}
+
+            {combatSetupOpen && (
+                <CombatSetupModal
+                    available={availableParticipants}
+                    selected={selectedParticipants}
+                    onAdd={handleAddParticipant}
+                    onRemove={handleRemoveParticipant}
+                    onInitiativeChange={handleSetupInitiative}
+                    onStart={handleStartCombat}
+                    onClose={() => setCombatSetupOpen(false)}
+                    busy={combatBusy}
+                />
+            )}
+
+            {timerModalOpen && (
+                <CombatTimerModal
+                    name={timerName}
+                    color={timerColor}
+                    duration={timerDuration}
+                    onNameChange={setTimerName}
+                    onColorChange={setTimerColor}
+                    onDurationChange={setTimerDuration}
+                    onAdd={handleAddTimer}
+                    onClose={() => setTimerModalOpen(false)}
+                    busy={combatBusy}
+                />
             )}
         </div>
     );
