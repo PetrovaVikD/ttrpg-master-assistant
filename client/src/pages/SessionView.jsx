@@ -1,3 +1,4 @@
+import { noteText } from '../utils/noteText.js';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
@@ -47,9 +48,7 @@ export default function SessionView() {
                 setSection(sectionRes.data);
                 const normalized = notesRes.data.map(n => ({
                     ...n,
-                    content: typeof n.content === 'object' && n.content !== null
-                        ? (typeof n.content.text === 'string' ? n.content.text : JSON.stringify(n.content.text))
-                        : n.content,
+                    content: noteText(n.content),
                 }));
                 setNotes(normalized);
             })
@@ -59,7 +58,7 @@ export default function SessionView() {
 
     const handleAddNote = async (e) => {
         e.preventDefault();
-        if (!newNoteTitle.trim()) return;
+        if (!newNoteTitle.trim()) return alert('Введите заголовок раздела.');
         try {
             await api.post(`/sections/${sectionId}/notes`, {
                 title: newNoteTitle,
@@ -68,9 +67,7 @@ export default function SessionView() {
             const res = await api.get(`/sections/${sectionId}/notes`);
             const normalized = res.data.map(n => ({
                 ...n,
-                content: typeof n.content === 'object' && n.content !== null
-                    ? (typeof n.content.text === 'string' ? n.content.text : JSON.stringify(n.content.text))
-                    : n.content,
+                content: noteText(n.content),
             }));
             setNotes(normalized);
             setNewNoteTitle('');
@@ -88,6 +85,7 @@ export default function SessionView() {
     };
 
     const handleSaveEdit = async (noteId) => {
+        if (!editNoteTitle.trim()) return alert('Введите заголовок раздела.');
         try {
             await api.put(`/notes/${noteId}`, {
                 title: editNoteTitle,
@@ -97,9 +95,7 @@ export default function SessionView() {
             const res = await api.get(`/sections/${sectionId}/notes`);
             const normalized = res.data.map(n => ({
                 ...n,
-                content: typeof n.content === 'object' && n.content !== null
-                    ? (typeof n.content.text === 'string' ? n.content.text : JSON.stringify(n.content.text))
-                    : n.content,
+                content: noteText(n.content),
             }));
             setNotes(normalized);
             setEditingNoteId(null);
@@ -229,7 +225,7 @@ export default function SessionView() {
                         </div>
                     ))}
 
-                    {/* Форма добавления — в конце списка, на светлом фоне, с линией-разделителем */}
+                    {/* Форма добавления раздела */}
                     {showAddNote && (
                         <div style={{ padding: '1.5rem 2rem', borderBottom: '1px solid var(--border)' }}>
                             <h3 style={{ fontFamily: "'PT Serif', serif", fontSize: '1.3rem', margin: '0 0 1rem 0' }}>Новый раздел</h3>

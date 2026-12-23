@@ -27,6 +27,7 @@ function isValidPassword(password) {
     );
 }
 
+// POST /api/auth/register - Регистрация пользователя
 router.post('/register', async (req, res) => {
     const { email, password, role } = req.body ?? {};
 
@@ -75,6 +76,7 @@ router.post('/register', async (req, res) => {
     }
 });
 
+// POST /api/auth/login - Вход в учётную запись
 router.post('/login', async (req, res) => {
     const { email, password } = req.body ?? {};
 
@@ -144,6 +146,7 @@ router.post('/login', async (req, res) => {
     }
 });
 
+// GET /api/auth/me - Получение данных текущего пользователя
 router.get('/me', authMiddleware, async (req, res) => {
     try {
         const result = await queryAsUser(

@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component {
                     <div className="panel">
                         <h2>Произошла ошибка</h2>
                         <p style={{ marginTop: '1rem', opacity: 0.9 }}>
-                            {this.state.error?.message || 'Неизвестная ошибка'}
+                            Не удалось отобразить страницу. Попробуйте перезагрузить её.
                         </p>
                         <button
                             onClick={() => window.location.reload()}

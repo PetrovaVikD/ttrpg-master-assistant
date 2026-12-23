@@ -3,10 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../services/api.js';
 
-// ============================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-// ============================================
 
+// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 function getTokenImage(path) {
     if (!path) return null;
 
@@ -31,10 +29,8 @@ function getEntityKey(type, id) {
     return `${type}:${id}`;
 }
 
-// ============================================
-// КОМПОНЕНТ
-// ============================================
 
+// Компонент управления токенами
 export default function MapTokensLayer({
     map,
     worldId,
@@ -77,8 +73,6 @@ export default function MapTokensLayer({
         token => String(token.id) === String(selectedTokenId)
     ) ?? null;
 
-    // Токены видны на слое мастера как ориентиры.
-    // Редактирование остаётся доступным только на слое токенов.
     const isTokenEditingLayer = activeLayer === 'tokens';
     const isMasterReferenceLayer = activeLayer === 'master';
     const shouldShowTokens =
@@ -88,18 +82,14 @@ export default function MapTokensLayer({
         ? `/maps/${map.id}/tokens`
         : null;
 
-    // ========================================
-    // PORTAL
-    // ========================================
 
+    // Контейнер панели токенов
     useEffect(() => {
         setPortalTarget(viewportElement ?? null);
     }, [viewportElement]);
 
-    // ========================================
-    // ПЕРЕКЛЮЧЕНИЕ СЛОЯ
-    // ========================================
 
+    // ПЕРЕКЛЮЧЕНИЕ СЛОЯ
     useEffect(() => {
         if (!isTokenEditingLayer) {
             setSelectedTokenId(null);
@@ -108,10 +98,8 @@ export default function MapTokensLayer({
         }
     }, [isTokenEditingLayer]);
 
-    // ========================================
-    // ЗАГРУЗКА ТОКЕНОВ
-    // ========================================
 
+    // ЗАГРУЗКА ТОКЕНОВ
     const loadTokens = useCallback(async () => {
         if (!endpoint || !isMaster) {
             setTokens([]);
@@ -178,10 +166,8 @@ export default function MapTokensLayer({
         }
     }, [refreshKey, loadTokens]);
 
-    // ========================================
-    // ЗАГРУЗКА ИГРОВЫХ ОБЪЕКТОВ
-    // ========================================
 
+    // ЗАГРУЗКА ИГРОВЫХ ОБЪЕКТОВ
     useEffect(() => {
         if (!worldId || !isMaster) {
             setCharacters([]);
@@ -249,10 +235,8 @@ export default function MapTokensLayer({
         };
     }, [worldId, isMaster]);
 
-    // ========================================
-    // ЗАКРЫТИЕ НАСТРОЕК ТОКЕНА
-    // ========================================
 
+    // ЗАКРЫТИЕ НАСТРОЕК ТОКЕНА
     useEffect(() => {
         if (!selectedToken) return;
 
@@ -269,10 +253,8 @@ export default function MapTokensLayer({
         };
     }, [selectedTokenId, selectedToken]);
 
-    // ========================================
-    // ВЫБРАННЫЙ ТОКЕН
-    // ========================================
 
+    // ВЫБРАННЫЙ ТОКЕН
     useEffect(() => {
         if (!selectedToken) {
             setLabelDraft('');
@@ -314,10 +296,8 @@ export default function MapTokensLayer({
         selectedToken?.creature_id
     ]);
 
-    // ========================================
-    // КООРДИНАТЫ
-    // ========================================
 
+    // КООРДИНАТЫ
     const getCoordinates = useCallback(event => {
         const rect = layerRef.current?.getBoundingClientRect();
 
@@ -332,10 +312,8 @@ export default function MapTokensLayer({
         };
     }, []);
 
-    // ========================================
-    // СОЗДАНИЕ ТОКЕНА
-    // ========================================
 
+    // СОЗДАНИЕ ТОКЕНА
     const createToken = async event => {
         if (
             !endpoint ||
@@ -379,10 +357,8 @@ export default function MapTokensLayer({
         }
     };
 
-    // ========================================
-    // ПЕРЕМЕЩЕНИЕ ТОКЕНА
-    // ========================================
 
+    // ПЕРЕМЕЩЕНИЕ ТОКЕНА
     const handlePointerDown = event => {
         if (
             !isMaster ||
@@ -405,15 +381,11 @@ export default function MapTokensLayer({
         event.preventDefault();
         event.stopPropagation();
 
-        // В инструментах, отличных от выбора/токена,
-        // обычный клик открывает настройки без перетаскивания.
         if (activeTool !== 'select' && activeTool !== 'token') {
             setSelectedTokenId(token.id);
             return;
         }
 
-        // Не открываем настройки в начале жеста:
-        // пользователь может намереваться перетащить токен.
         setSelectedTokenId(null);
         movedRef.current = false;
 
@@ -467,8 +439,6 @@ export default function MapTokensLayer({
             layerRef.current.releasePointerCapture(event.pointerId);
         }
 
-        // Если мышь почти не двигалась — это обычный клик:
-        // открываем настройки только после отпускания кнопки.
         if (!movedRef.current) {
             if (event.type !== 'pointercancel') {
                 setSelectedTokenId(drag.tokenId);
@@ -476,7 +446,6 @@ export default function MapTokensLayer({
             return;
         }
 
-        // При настоящем перетаскивании модалка не открывается.
         const token = tokens.find(
             item => String(item.id) === String(drag.tokenId)
         );
@@ -521,10 +490,8 @@ export default function MapTokensLayer({
         }
     };
 
-    // ========================================
-    // ОБНОВЛЕНИЕ ТОКЕНА
-    // ========================================
 
+    // ОБНОВЛЕНИЕ ТОКЕНА
     const updateSelectedToken = async updates => {
         if (!selectedToken || !endpoint || saving) return null;
 
@@ -565,10 +532,8 @@ export default function MapTokensLayer({
         }
     };
 
-    // ========================================
-    // НАЗВАНИЕ И РАЗМЕР
-    // ========================================
 
+    // НАЗВАНИЕ И РАЗМЕР
     const saveLabel = () => {
         const label = labelDraft.trim();
 
@@ -598,10 +563,8 @@ export default function MapTokensLayer({
         void updateSelectedToken({ size });
     };
 
-    // ========================================
-    // ВЫБОР ПЕРСОНАЖА / НПС / СУЩЕСТВА
-    // ========================================
 
+    // ВЫБОР ПЕРСОНАЖА / НПС / СУЩЕСТВА
     const handleEntityChange = async event => {
         const value = event.target.value;
 
@@ -660,15 +623,11 @@ export default function MapTokensLayer({
         }
     };
 
-    // ========================================
-    // ЗАГРУЗКА СОБСТВЕННОГО ИЗОБРАЖЕНИЯ
-    // ========================================
 
+    // ЗАГРУЗКА СОБСТВЕННОГО ИЗОБРАЖЕНИЯ
     const handleImageUpload = async event => {
         const file = event.target.files?.[0];
 
-        // Сбрасываем input, чтобы можно было
-        // повторно выбрать тот же файл.
         event.target.value = '';
 
         if (!file || !selectedToken) return;
@@ -700,8 +659,6 @@ export default function MapTokensLayer({
                 throw new Error('Сервер не вернул путь изображения');
             }
 
-            // Меняем только изображение токена.
-            // Привязка к персонажу или существу сохраняется.
             await updateSelectedToken({
                 image_path: data.path
             });
@@ -726,10 +683,8 @@ export default function MapTokensLayer({
         });
     };
 
-    // ========================================
-    // УДАЛЕНИЕ ТОКЕНА
-    // ========================================
 
+    // УДАЛЕНИЕ ТОКЕНА
     const deleteSelectedToken = async () => {
         if (!selectedToken || !endpoint || saving) return;
 
@@ -769,19 +724,15 @@ export default function MapTokensLayer({
         }
     };
 
-    // ========================================
-    // ОТОБРАЖЕНИЕ
-    // ========================================
 
+    // ОТОБРАЖЕНИЕ
     if (!isMaster || !map || !shouldShowTokens) {
         return null;
     }
 
     return (
         <>
-            {/* ==================================
-                СЛОЙ ТОКЕНОВ
-            ================================== */}
+            {/* Слой токенов */}
 
             <div
                 ref={layerRef}
@@ -910,9 +861,7 @@ export default function MapTokensLayer({
                 })}
             </div>
 
-            {/* ==================================
-                ПАНЕЛЬ НАСТРОЕК
-            ================================== */}
+            {/* Панель настроек токена */}
 
             {portalTarget && createPortal(
                 <>

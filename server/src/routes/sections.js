@@ -94,7 +94,7 @@ function handleSectionError(res, err) {
     return res.status(500).json({ error: 'Internal server error' });
 }
 
-// GET /api/campaigns/:campaignId/sections
+// GET /api/campaigns/:campaignId/sections - Получение списка разделов заметок мастера
 router.get('/campaigns/:campaignId/sections', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -102,7 +102,7 @@ router.get('/campaigns/:campaignId/sections', masterOnly, async (req, res) => {
             `SELECT ns.id, ns.name, ns.sort_order, ns.created_at, ns.visibility,
                     ns.tags AS first_note_tags,
                     (SELECT COUNT(*) FROM master_notes WHERE section_id = ns.id) AS notes_count,
-                    (SELECT content->>'text' FROM master_notes WHERE section_id = ns.id ORDER BY created_at, id LIMIT 1) AS first_note_content,
+                    (SELECT CASE WHEN jsonb_typeof(content) = 'string' THEN content #>> '{}' ELSE content->>'text' END FROM master_notes WHERE section_id = ns.id ORDER BY created_at, id LIMIT 1) AS first_note_content,
                     (SELECT id FROM master_notes WHERE section_id = ns.id ORDER BY created_at, id LIMIT 1) AS first_note_id,
                     COALESCE(array_agg(ssa.user_id ORDER BY ssa.user_id) FILTER (WHERE ssa.user_id IS NOT NULL), '{}') AS visible_user_ids
              FROM note_sections ns
@@ -119,7 +119,7 @@ router.get('/campaigns/:campaignId/sections', masterOnly, async (req, res) => {
     }
 });
 
-// PATCH /api/sections/:sectionId/visibility
+// PATCH /api/sections/:sectionId/visibility - Настройка доступа игроков к разделу заметок
 router.patch('/sections/:sectionId/visibility', masterOnly, async (req, res) => {
     const { visible_to_all, user_ids } = req.body ?? {};
 
@@ -214,7 +214,7 @@ router.patch('/sections/:sectionId/visibility', masterOnly, async (req, res) => 
     }
 });
 
-// POST /api/campaigns/:campaignId/sections
+// POST /api/campaigns/:campaignId/sections - Создание раздела заметок мастера
 router.post('/campaigns/:campaignId/sections', masterOnly, async (req, res) => {
     const { name, content, tags } = req.body ?? {};
 
@@ -284,7 +284,7 @@ router.post('/campaigns/:campaignId/sections', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/sections/:sectionId
+// GET /api/sections/:sectionId - Получение данных раздела заметок
 router.get('/sections/:sectionId', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -303,7 +303,7 @@ router.get('/sections/:sectionId', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/sections/:sectionId/notes
+// GET /api/sections/:sectionId/notes - Получение заметок выбранного раздела
 router.get('/sections/:sectionId/notes', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -321,7 +321,7 @@ router.get('/sections/:sectionId/notes', masterOnly, async (req, res) => {
 });
 
 
-// POST /api/sections/:sectionId/notes — создание подзаметки
+// POST /api/sections/:sectionId/notes - Добавление заметки в раздел мастера
 router.post('/sections/:sectionId/notes', masterOnly, async (req, res) => {
     const { title, content } = req.body ?? {};
 
@@ -364,7 +364,7 @@ router.post('/sections/:sectionId/notes', masterOnly, async (req, res) => {
 });
 
 
-// PUT /api/sections/:sectionId
+// PUT /api/sections/:sectionId - Изменение данных раздела заметок
 router.put('/sections/:sectionId', masterOnly, async (req, res) => {
     const { name, tags } = req.body ?? {};
 
@@ -410,7 +410,7 @@ router.put('/sections/:sectionId', masterOnly, async (req, res) => {
     }
 });
 
-// DELETE /api/sections/:sectionId
+// DELETE /api/sections/:sectionId - Удаление раздела мастера вместе с заметками
 router.delete('/sections/:sectionId', masterOnly, async (req, res) => {
     try {
         const section = await getOwnedSection(

@@ -11,6 +11,7 @@ import {
 
 const router = express.Router();
 
+// POST /api/dice/roll - Выполнение броска кубиков
 router.post('/roll', authMiddleware, (req, res) => {
     try {
         const result = rollDice(req.body ?? {});

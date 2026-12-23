@@ -63,7 +63,6 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
     const [maps, setMaps] = useState([]);
     const [mapsDropdownOpen, setMapsDropdownOpen] = useState(false);
 
-    // Карта, которую мастер сейчас открыл для просмотра и подготовки.
     const [activeMap, setActiveMap] = useState(null);
 
     const [mapsBusy, setMapsBusy] = useState(false);
@@ -282,10 +281,8 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
 
     const mapsUrl = `/campaigns/${campaignId}/maps`;
 
-    // ============================================
-    // WEBSOCKET: СИНХРОНИЗАЦИЯ СПИСКА КАРТ
-    // ============================================
 
+    // WEBSOCKET: СИНХРОНИЗАЦИЯ СПИСКА КАРТ
     useEffect(() => {
         const context = {};
         mapContext.current = context;
@@ -309,17 +306,12 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
             setMapRefreshKey(value => value + 1);
 
             setActiveMap(previous => {
-                // Не переключаем мастера с подготавливаемой карты
-                // при обычном обновлении состояния через WebSocket.
                 const stillExists = previous && data.find(
                     map => String(map.id) === String(previous.id)
                 );
 
                 if (stillExists) return stillExists;
 
-                // При первом подключении открываем опубликованную карту.
-                // Если публикации нет, мастер открывает первую доступную
-                // карту только для подготовки.
                 return data.find(map => map.is_active) ??
                     (isMaster ? data[0] ?? null : null);
             });
@@ -327,10 +319,6 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
             setMapsError('');
         });
 
-        // Изменились токены на любой карте этой кампании.
-        // MapTokensLayer получает новый refreshKey и повторно
-        // запрашивает токены через свой авторизованный API.
-        // Сами данные токенов через WebSocket не передаются.
         socket.on('tokens:refresh', payload => {
             if (!current()) return;
 
@@ -373,10 +361,8 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
         };
     }, [campaignId, isMaster]);
 
-    // ============================================
-    // ЗАГРУЗКА НОВОЙ КАРТЫ
-    // ============================================
 
+    // ЗАГРУЗКА НОВОЙ КАРТЫ
     const handleMapUpload = async (event) => {
         const file = event.target.files?.[0];
         event.target.value = '';
@@ -432,8 +418,6 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
 
             if (mapContext.current !== context) return;
 
-            // Новая карта открывается мастеру,
-            // но не публикуется игрокам.
             setMaps(prev => [map, ...prev]);
             setActiveMap(map);
             setMapsDropdownOpen(false);
@@ -452,10 +436,8 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
         }
     };
 
-    // ============================================
-    // УДАЛЕНИЕ КАРТЫ
-    // ============================================
 
+    // УДАЛЕНИЕ КАРТЫ
     const handleMapDelete = async (map) => {
         if (!isMaster || !campaignId || mapsBusy) return;
 
@@ -482,8 +464,6 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
             setMaps(data);
 
             setActiveMap(previous => {
-                // Если удалена не открытая карта,
-                // оставляем мастера на прежней карте.
                 if (
                     previous &&
                     String(previous.id) !== String(map.id)
@@ -496,9 +476,6 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
                         null;
                 }
 
-                // Если удалена открытая карта,
-                // показываем опубликованную или первую доступную.
-                // Публикацию другой карты не меняем.
                 return data.find(item => item.is_active) ??
                     data[0] ??
                     null;
@@ -518,11 +495,8 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
         }
     };
 
-    // ============================================
-    // ОТКРЫТИЕ КАРТЫ ДЛЯ МАСТЕРА
-    // ============================================
 
-    // Открытие карты не меняет её публикацию.
+    // ОТКРЫТИЕ КАРТЫ ДЛЯ МАСТЕРА
     const handleMapSelect = (map) => {
         if (!isMaster || mapsBusy) return;
 
@@ -530,10 +504,8 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
         setMapsDropdownOpen(false);
     };
 
-    // ============================================
-    // ПУБЛИКАЦИЯ / СНЯТИЕ ПУБЛИКАЦИИ
-    // ============================================
 
+    // ПУБЛИКАЦИЯ / СНЯТИЕ ПУБЛИКАЦИИ
     const handleMapActivate = async (map, isActive) => {
         if (!isMaster || mapsBusy) return;
 
@@ -557,9 +529,6 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
                     return data;
                 }
 
-                // При публикации новой карты снимаем публикацию
-                // с предыдущей. При снятии галочки другие карты
-                // не изменяются.
                 return isActive
                     ? { ...item, is_active: false }
                     : item;
@@ -1026,8 +995,7 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
                                             : 'transparent'
                                     }}
                                 >
-                                    {/* Название открывает карту мастеру,
-                                        но не публикует её. */}
+                                    {/* Выбор карты для просмотра */}
                                     <button
                                         type="button"
                                         onClick={() => handleMapSelect(map)}
@@ -1055,7 +1023,7 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
                                         {map.name}
                                     </button>
 
-                                    {/* Галочка отдельно управляет публикацией. */}
+                                    {/* Управление публикацией карты */}
                                     {isMaster && (
                                         <label
                                             title={map.is_active
@@ -1846,7 +1814,7 @@ export default function MapWorkspace({ campaignId, worldId, isMaster }) {
                 </div>
             )}
 
-            {/* МОДАЛКА КУБИКОВ */}
+            {/* Окно броска кубиков */}
             {diceModalOpen && (
                 <DiceModal
                     onClose={() => setDiceModalOpen(false)}

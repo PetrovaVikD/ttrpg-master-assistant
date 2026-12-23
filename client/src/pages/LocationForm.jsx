@@ -23,7 +23,6 @@ export default function LocationForm() {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                // Загружаем все локации мира, чтобы построить список родителей
                 const locationsRes = await api.get(`/worlds/${worldId}/locations`);
                 setParents(locationsRes.data);
 
@@ -96,7 +95,6 @@ export default function LocationForm() {
 
     if (loading) return <div style={{ padding: '2rem' }}>Загрузка...</div>;
 
-    // Фильтруем родителей: нельзя выбрать себя или своих потомков (упрощённо: показываем все, кроме текущей)
     const availableParents = parents.filter(p => p.id !== parseInt(locationId));
 
     return (

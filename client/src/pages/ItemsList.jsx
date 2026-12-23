@@ -359,7 +359,7 @@ export default function ItemsList({
                         </option>
                     </select>
 
-                    {/* Создание только на главном экране */}
+                    {/* Создание предмета */}
                     {isMaster && !compact && (
                         <button
                             onClick={() =>
@@ -421,7 +421,6 @@ export default function ItemsList({
                         let displayProperties = [];
                         let descriptionExtras = [];
 
-                        // Явное требование настройки
                         if (item.properties?.attunement_class) {
                             const rawClass =
                                 item.properties.attunement_class
@@ -436,7 +435,6 @@ export default function ItemsList({
                             );
                         }
 
-                        // Свойства встроенных предметов
                         if (
                             item.properties &&
                             Array.isArray(item.properties.properties)
@@ -470,7 +468,6 @@ export default function ItemsList({
                             });
                         }
 
-                        // Свойства пользовательских предметов
                         else if (Array.isArray(item.properties)) {
                             item.properties.forEach(prop => {
                                 const lowerProp = prop.toLowerCase();
@@ -501,7 +498,6 @@ export default function ItemsList({
                             });
                         }
 
-                        // Автоматический тег проклятого предмета
                         if (
                             item.description &&
                             item.description.toLowerCase()
@@ -510,7 +506,6 @@ export default function ItemsList({
                             displayProperties.push('Проклятый');
                         }
 
-                        // Редкость
                         const rawRarity =
                             item.rarity ||
                             item.properties?.rarity;
@@ -525,7 +520,6 @@ export default function ItemsList({
                             RARITY_COLORS[displayRarity] ||
                             '#666';
 
-                        // Тип предмета
                         const rawType =
                             item.type ||
                             item.properties?.type;
@@ -538,7 +532,6 @@ export default function ItemsList({
                         let fullDescription =
                             item.description || '';
 
-                        // Механические свойства
                         if (
                             item.properties &&
                             typeof item.properties === 'object'
@@ -578,7 +571,6 @@ export default function ItemsList({
                             }
                         }
 
-                        // Вес и стоимость
                         const weight =
                             item.weight ??
                             item.properties?.weight;
@@ -667,7 +659,7 @@ export default function ItemsList({
                                         minWidth: 0
                                     }}>
 
-                                        {/* Название и глазик */}
+                                        {/* Название предмета и управление видимостью */}
                                         <div style={{
                                             display: 'flex',
                                             justifyContent: 'space-between',
@@ -732,7 +724,7 @@ export default function ItemsList({
                                                         />
                                                     </button>
 
-                                                    {/* Попап видимости */}
+                                                    {/* Меню видимости предмета */}
                                                     {openPopoverId === item.id && (
                                                         <div style={{
                                                             position: 'absolute',
@@ -1000,7 +992,7 @@ export default function ItemsList({
                                     </div>
                                 )}
 
-                                {/* Редактирование только на главном экране */}
+                                {/* Редактирование предмета */}
                                 {isMaster &&
                                     !compact &&
                                     !item.is_builtin && (

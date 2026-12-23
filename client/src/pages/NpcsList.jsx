@@ -516,7 +516,7 @@ export default function NpcsList({
                                                         )}
                                                     </div>
 
-                                                    {/* Редактирование только на главном экране */}
+                                                    {/* Редактирование НПС */}
                                                     {!compact && (
                                                         <button
                                                             onClick={() => navigate(

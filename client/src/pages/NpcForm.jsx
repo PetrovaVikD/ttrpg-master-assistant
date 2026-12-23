@@ -19,8 +19,6 @@ export default function NpcForm() {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                // Загружаем список МПС для выпадающего списка
-                // (предполагаем, что endpoint /worlds/:worldId/characters существует)
                 const charsRes = await api.get(`/worlds/${worldId}/characters`).catch(() => ({ data: [] }));
                 setCharacters(charsRes.data);
 

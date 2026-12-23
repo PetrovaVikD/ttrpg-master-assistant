@@ -1,3 +1,4 @@
+import { validateStats } from '../../../shared/validateStats.mjs';
 import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -10,7 +11,7 @@ router.use(authMiddleware);
 
 const ALL_FIELDS = `id, world_id, type, name, race, class, level, linked_npc_id, stats, image_path, created_at, updated_at`;
 
-// GET /api/worlds/:worldId/characters
+// GET /api/worlds/:worldId/characters - Получение списка персонажей мира
 router.get('/worlds/:worldId/characters', masterOnly, async (req, res) => {
     try {
         const typeFilter = req.query.type ? 'AND c.type = $2' : '';
@@ -47,7 +48,7 @@ router.get('/worlds/:worldId/characters', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/characters/:id
+// GET /api/characters/:id - Получение данных персонажа
 router.get('/characters/:id', async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -82,7 +83,7 @@ router.get('/characters/:id', async (req, res) => {
     }
 });
 
-// POST /api/worlds/:worldId/characters
+// POST /api/worlds/:worldId/characters - Создание персонажа в игровом мире
 router.post('/worlds/:worldId/characters', masterOnly, async (req, res) => {
     const {
         type,
@@ -107,6 +108,9 @@ router.post('/worlds/:worldId/characters', masterOnly, async (req, res) => {
         });
     }
 
+    const error = validateStats(stats, 'character', level);
+    if (error) return res.status(400).json({ error });
+
     try {
         let finalStats = stats;
 
@@ -122,6 +126,8 @@ router.post('/worlds/:worldId/characters', masterOnly, async (req, res) => {
                 npcRes.rows[0].stats
             ) {
                 finalStats = npcRes.rows[0].stats;
+                const statsError = validateStats(finalStats, 'character');
+                if (statsError) return res.status(400).json({ error: statsError });
             }
         }
 
@@ -146,7 +152,7 @@ router.post('/worlds/:worldId/characters', masterOnly, async (req, res) => {
                 name,
                 race,
                 charClass,
-                level || 1,
+                level ?? 1,
                 linked_npc_id || null,
                 finalStats ? JSON.stringify(finalStats) : null,
                 image_path
@@ -171,9 +177,12 @@ router.post('/worlds/:worldId/characters', masterOnly, async (req, res) => {
 });
 
 
-// PUT /api/characters/:id
+// PUT /api/characters/:id - Изменение данных персонажа
 router.put('/characters/:id', async (req, res) => {
-    const { name, race, class: charClass, level, linked_npc_id, stats, image_path } = req.body;
+    const { name, race, class: charClass, level, linked_npc_id, stats, image_path } = req.body ?? {};
+
+    const error = validateStats(stats, 'character', level);
+    if (error) return res.status(400).json({ error });
 
     try {
         const old = await queryAsUser(req.user.id, `SELECT image_path FROM characters WHERE id = $1`, [req.params.id]);
@@ -204,7 +213,7 @@ router.put('/characters/:id', async (req, res) => {
     }
 });
 
-// DELETE /api/characters/:id (Убедись, что этот маршрут существует)
+// DELETE /api/characters/:id - Удаление персонажа
 router.delete('/characters/:id', masterOnly, async (req, res) => {
     try {
         const char = await queryAsUser(req.user.id, `SELECT id, image_path FROM characters WHERE id = $1`, [req.params.id]);

@@ -440,8 +440,7 @@ function LocationNode({
                                 )}
                             </div>
 
-                            {/* Редактирование и удаление —
-                                только на главном экране */}
+                            {/* Редактирование и удаление локации */}
                             {!compact && (
                                 <>
                                     <button
@@ -652,7 +651,6 @@ export default function LocationsList({
         }
     };
 
-    // Состояние загрузки
     if (loading) {
         return (
             <div style={{
@@ -666,7 +664,6 @@ export default function LocationsList({
         );
     }
 
-    // Сообщение об ошибке
     if (error) {
         return (
             <div

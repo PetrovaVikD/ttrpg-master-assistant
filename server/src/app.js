@@ -85,6 +85,7 @@ app.use(
     express.static(path.resolve('uploads'))
 );
 
+// GET /api/health - Проверка работоспособности сервера и подключения к базе данных
 app.get('/api/health', async (req, res) => {
     try {
         const { Pool } = await import('pg');

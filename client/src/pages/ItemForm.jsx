@@ -41,7 +41,6 @@ export default function ItemForm() {
                     const itemRes = await api.get(`/items/${itemId}`);
                     const item = itemRes.data;
 
-                    // Извлекаем данные из JSONB properties для встроенных предметов
                     const propsObj = item.properties && typeof item.properties === 'object' ? item.properties : {};
                     const propsArray = Array.isArray(item.properties) ? item.properties : [];
 
@@ -75,7 +74,7 @@ export default function ItemForm() {
 
 
     const handleAddProperty = () => {
-        if (!newProperty.trim()) return;
+        if (!newProperty.trim()) return alert('Введите свойство предмета.');
 
         setFormData(prev => ({
             ...prev,
@@ -125,7 +124,6 @@ export default function ItemForm() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            // Формируем payload, упаковывая метаданные в properties для совместимости со встроенными предметами
             const payload = {
                 name: formData.name,
                 type: formData.type,
@@ -136,14 +134,13 @@ export default function ItemForm() {
                 description: formData.description,
                 is_visible_to_players: formData.is_visible_to_players,
                 image_path: formData.image_path || null,
-                // Собираем единый объект properties
                 properties: {
                     type: formData.type,
                     rarity: formData.rarity,
                     attunement: formData.requires_attunement,
                     weight: formData.weight,
                     cost: formData.cost,
-                    properties: formData.properties // Массив текстовых свойств
+                    properties: formData.properties
                 }
             };
 

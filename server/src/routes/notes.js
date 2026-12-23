@@ -81,7 +81,7 @@ function handleNoteError(res, err) {
     return res.status(500).json({ error: 'Internal server error' });
 }
 
-// GET /api/campaigns/:campaignId/notes — заметки кампании
+// GET /api/campaigns/:campaignId/notes - Получение заметок мастера в кампании
 router.get('/campaigns/:campaignId/notes', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -102,7 +102,7 @@ router.get('/campaigns/:campaignId/notes', masterOnly, async (req, res) => {
     }
 });
 
-// POST /api/campaigns/:campaignId/notes — создание заметки
+// POST /api/campaigns/:campaignId/notes - Создание заметки мастера в кампании
 router.post('/campaigns/:campaignId/notes', masterOnly, async (req, res) => {
     const { title, content, section_id } = req.body ?? {};
 
@@ -177,7 +177,7 @@ router.post('/campaigns/:campaignId/notes', masterOnly, async (req, res) => {
     }
 });
 
-// PUT /api/notes/:noteId — обновление заметки
+// PUT /api/notes/:noteId - Редактирование заметки мастера
 router.put('/notes/:noteId', masterOnly, async (req, res) => {
     const { title, content } = req.body ?? {};
 
@@ -211,7 +211,7 @@ router.put('/notes/:noteId', masterOnly, async (req, res) => {
     }
 });
 
-// DELETE /api/notes/:noteId — удаление заметки
+// DELETE /api/notes/:noteId - Удаление заметки мастера
 router.delete('/notes/:noteId', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(

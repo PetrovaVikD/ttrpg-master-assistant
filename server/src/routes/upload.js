@@ -40,7 +40,7 @@ const upload = multer({
     }
 });
 
-// POST /api/upload?type=npcs
+// POST /api/upload - Загрузка изображения на сервер
 router.post('/', upload.single('file'), (req, res) => {
     if (!req.file) {
         return res.status(400).json({ error: 'Файл не загружен' });

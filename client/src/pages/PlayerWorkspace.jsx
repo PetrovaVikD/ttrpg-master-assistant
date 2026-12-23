@@ -63,10 +63,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         ? new URL(mapData.map.background_image_path, api.defaults.baseURL).href
         : null;
 
-    // ============================================
-    // ЗАГРУЗКА ИЗОБРАЖЕНИЯ КАРТЫ
-    // ============================================
 
+    // ЗАГРУЗКА ИЗОБРАЖЕНИЯ КАРТЫ
     useEffect(() => {
         setCamera({ x: 0, y: 0, zoom: 1 });
         setPanMode(false);
@@ -90,10 +88,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         };
     }, [mapData?.map?.id, imageUrl]);
 
-    // ============================================
-    // РАЗМЕР РАБОЧЕЙ ОБЛАСТИ
-    // ============================================
 
+    // РАЗМЕР РАБОЧЕЙ ОБЛАСТИ
     useEffect(() => {
         const el = viewportRef.current;
 
@@ -109,10 +105,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         return () => observer.disconnect();
     }, []);
 
-    // ============================================
-    // ОТМЕНА ПЕРЕМЕЩЕНИЯ КАРТЫ
-    // ============================================
 
+    // ОТМЕНА ПЕРЕМЕЩЕНИЯ КАРТЫ
     useEffect(() => {
         const cancel = () => {
             const drag = dragRef.current;
@@ -145,10 +139,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         setPanMode(false);
     }, [activeTool]);
 
-    // ============================================
-    // ПЕРЕМЕЩЕНИЕ КАРТЫ ПО ДВОЙНОМУ КЛИКУ
-    // ============================================
 
+    // ПЕРЕМЕЩЕНИЕ КАРТЫ ПО ДВОЙНОМУ КЛИКУ
     const togglePan = e => {
         if (
             !imageSize ||
@@ -164,10 +156,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         setPanMode(mode => !mode);
     };
 
-    // ============================================
-    // МАСШТАБИРОВАНИЕ
-    // ============================================
 
+    // МАСШТАБИРОВАНИЕ
     useEffect(() => {
         const el = viewportRef.current;
 
@@ -279,15 +269,11 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         })
     );
 
-    // ============================================
-    // WEBSOCKET И СИНХРОНИЗАЦИЯ КАРТЫ
-    // ============================================
 
+    // WEBSOCKET И СИНХРОНИЗАЦИЯ КАРТЫ
     useEffect(() => {
         let cancelled = false;
 
-        // Номер последнего запроса.
-        // Защищает от применения устаревших ответов API.
         let revision = 0;
 
         setMapData(null);
@@ -301,10 +287,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
 
         const socket = createMapSocket(campaignId);
 
-        // ========================================
-        // ЗАГРУЗКА ОПУБЛИКОВАННОЙ КАРТЫ
-        // ========================================
 
+        // ЗАГРУЗКА ОПУБЛИКОВАННОЙ КАРТЫ
         const loadMap = async (showLoading = false) => {
             const request = ++revision;
 
@@ -319,8 +303,6 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
 
                 if (cancelled || request !== revision) return;
 
-                // Если сервер не вернул опубликованную карту,
-                // очищаем рабочую область игрока.
                 if (!data?.map) {
                     setMapData(null);
                 } else {
@@ -342,33 +324,23 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
             }
         };
 
-        // ========================================
-        // ПОЛУЧЕНИЕ СОБЫТИЯ О СОСТОЯНИИ КАРТ
-        // ========================================
 
+        // ПОЛУЧЕНИЕ СОБЫТИЯ О СОСТОЯНИИ КАРТ
         socket.on('maps:snapshot', maps => {
             if (cancelled) return;
 
-            // Сервер передаёт игроку только опубликованные карты.
-            // Пустой массив означает, что мастер скрыл карту.
             if (Array.isArray(maps) && maps.length === 0) {
-                // Отменяем результаты всех старых запросов.
                 revision++;
 
-                // Немедленно очищаем карту и токены.
                 setMapData(null);
                 setLoading(false);
 
                 return;
             }
 
-            // Появилась активная карта.
-            // Запрашиваем её актуальное состояние через API.
             void loadMap();
         });
 
-        // Изменились токены на карте. Сам payload не содержит данных
-        // токенов: получаем актуальный разрешённый снимок через API.
         socket.on('tokens:refresh', payload => {
             if (cancelled) return;
 
@@ -390,7 +362,6 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
             console.error('WebSocket:', err.message);
         });
 
-        // После восстановления соединения проверяем состояние.
         socket.on('connect', () => {
             if (!cancelled) {
                 void loadMap();
@@ -399,13 +370,10 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
 
         socket.connect();
 
-        // Первоначальное получение карты.
         void loadMap(true);
 
-        // ========================================
-        // ПОЛУЧЕНИЕ ПЕРСОНАЖЕЙ ИГРОКА
-        // ========================================
 
+        // ПОЛУЧЕНИЕ ПЕРСОНАЖЕЙ ИГРОКА
         api.get(`/player/campaigns/${campaignId}/characters`)
             .then(({ data }) => {
                 if (!cancelled) {
@@ -427,10 +395,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         };
     }, [campaignId]);
 
-    // ============================================
-    // СИНХРОНИЗАЦИЯ БОЕВОЙ СИСТЕМЫ
-    // ============================================
 
+    // СИНХРОНИЗАЦИЯ БОЕВОЙ СИСТЕМЫ
     useEffect(() => {
         let cancelled = false;
         let timeoutId;
@@ -484,10 +450,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
         };
     }, [campaignId]);
 
-    // ============================================
-    // ПОДГОТОВКА ДАННЫХ КАРТЫ
-    // ============================================
 
+    // ПОДГОТОВКА ДАННЫХ КАРТЫ
     const fogRects = Array.isArray(mapData?.map?.fog_of_war)
         ? mapData.map.fog_of_war
         : [];
@@ -628,10 +592,8 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
 
     const tokens = (mapData?.tokens || []).map(normalizeToken);
 
-    // ============================================
-    // ОТОБРАЖЕНИЕ
-    // ============================================
 
+    // ОТОБРАЖЕНИЕ
     return (
         <div style={{
             display: 'flex',
@@ -1163,7 +1125,7 @@ export default function PlayerWorkspace({ worldId, campaignId, campaignName }) {
                 />
             )}
 
-            {/* МОДАЛКА КУБИКОВ */}
+            {/* Окно броска кубиков */}
             {diceModalOpen && (
                 <DiceModal
                     onClose={() => setDiceModalOpen(false)}

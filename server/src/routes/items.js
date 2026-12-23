@@ -103,7 +103,7 @@ function removeImage(imagePath) {
     }
 }
 
-// GET /api/worlds/:worldId/items - Получение списка всех предметов мира + встроенных
+// GET /api/worlds/:worldId/items - Получение списка предметов игрового мира
 router.get('/worlds/:worldId/items', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -133,7 +133,7 @@ router.get('/worlds/:worldId/items', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/items/:id - Получение данных одного предмета по ID
+// GET /api/items/:id - Получение данных предмета
 router.get('/items/:id', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -158,7 +158,7 @@ router.get('/items/:id', masterOnly, async (req, res) => {
 });
 
 
-// PATCH /api/items/:id/visibility - Изменение видимости предмета
+// PATCH /api/items/:id/visibility - Настройка видимости предмета для игроков
 router.patch(
     '/items/:id/visibility',
     masterOnly,
@@ -293,7 +293,7 @@ router.patch(
 );
 
 
-// POST /api/worlds/:worldId/items - Создание нового предмета
+// POST /api/worlds/:worldId/items - Создание предмета в игровом мире
 router.post(
     '/worlds/:worldId/items',
     masterOnly,
@@ -369,7 +369,7 @@ router.post(
 );
 
 
-// PUT /api/items/:id - Обновление данных предмета
+// PUT /api/items/:id - Изменение данных предмета
 router.put(
     '/items/:id',
     masterOnly,
@@ -498,7 +498,7 @@ router.put(
 );
 
 
-// DELETE /api/items/:id - Удаление предмета (встроенные удалять нельзя)
+// DELETE /api/items/:id - Удаление предмета
 router.delete(
     '/items/:id',
     masterOnly,

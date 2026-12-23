@@ -1,3 +1,5 @@
+import { statInput } from '../utils/statInput.js';
+import { validateStats } from '../../../shared/validateStats.mjs';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import api from '../services/api.js';
@@ -27,7 +29,7 @@ export default function CharacterForm({ playerMode = false }) {
     const [formData, setFormData] = useState({
         name: '', race: '', class: '', level: 1,
         user_id: '', linked_npc_id: '',
-        stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, hp: 10, ac: 10 },
+        stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, hp: 10, current_hp: 10, ac: 10, xp: 0 },
         skills: [], actions: [],
         image_path: null,
     });
@@ -41,7 +43,6 @@ export default function CharacterForm({ playerMode = false }) {
     useEffect(() => {
         const init = async () => {
             try {
-                // Участники — нужны только для ПС в кампании
                 if (
                     !playerMode &&
                     effectiveCampaignId &&
@@ -51,7 +52,6 @@ export default function CharacterForm({ playerMode = false }) {
                     setParticipants(res.data || []);
                 }
 
-                // НПС — нужны только для МПС
                 if (worldId && (isEdit ? true : initialType === 'mpc')) {
                     const npcRes = await api.get(`/worlds/${worldId}/npcs`).catch(() => ({ data: [] }));
                     setNpcs(npcRes.data || []);
@@ -65,9 +65,8 @@ export default function CharacterForm({ playerMode = false }) {
                         : await api.get(`/characters/${characterId}`);
                     const char = charRes.data;
 
-                    setCharType(char.type || 'pc'); // тип фиксируется из БД и не меняется
+                    setCharType(char.type || 'pc');
 
-                    // Гарантируем, что текущий игрок есть в списке, иначе селект сбросится на заглушку
                     let loadedParticipants = [];
                     if (char.type === 'pc' && campaignId) {
                         const pRes = await api.get(`/campaigns/${campaignId}/participants`);
@@ -82,10 +81,17 @@ export default function CharacterForm({ playerMode = false }) {
                         name: char.name,
                         race: char.race || '',
                         class: char.class || '',
-                        level: char.level || 1,
+                        level: char.level ?? 1,
                         user_id: char.user_id || '',
                         linked_npc_id: char.linked_npc_id || '',
-                        stats: char.stats || { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, hp: 10, ac: 10 },
+                        stats: {
+                            str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10,
+                            ...char.stats,
+                            ac: char.stats?.ac ?? char.stats?.armor_class ?? 10,
+                            hp: char.stats?.hp ?? char.stats?.hit_points ?? 10,
+                            current_hp: char.stats?.current_hp ?? char.stats?.currentHp ?? char.stats?.hp ?? char.stats?.hit_points ?? 10,
+                            xp: char.stats?.xp ?? char.stats?.experience ?? 0,
+                        },
                         skills: char.stats?.skills || [],
                         actions: char.stats?.actions || [],
                         image_path: char.image_path,
@@ -102,13 +108,13 @@ export default function CharacterForm({ playerMode = false }) {
     }, [worldId, effectiveCampaignId, characterId, isEdit, initialType]);
 
     const handleChange = (name, value) => setFormData(prev => ({ ...prev, [name]: value }));
-    const handleStatChange = (stat, value) => setFormData(prev => ({ ...prev, stats: { ...prev.stats, [stat]: parseInt(value) || 0 } }));
+    const handleStatChange = (stat, value) => setFormData(prev => ({ ...prev, stats: { ...prev.stats, [stat]: ['hp', 'current_hp', 'ac', 'xp'].includes(stat) ? value : parseInt(value) || 0 } }));
     const handleSkillToggle = (skill) => setFormData(prev => ({
         ...prev, skills: prev.skills.includes(skill) ? prev.skills.filter(s => s !== skill) : [...prev.skills, skill]
     }));
 
     const handleAddAction = () => {
-        if (!newAction.name.trim()) return;
+        if (!newAction.name.trim()) return alert('Введите название действия.');
         setFormData(prev => ({ ...prev, actions: [...prev.actions, { ...newAction }] }));
         setNewAction({ name: '', type: 'Ближняя атака', description: '' });
     };
@@ -160,7 +166,9 @@ export default function CharacterForm({ playerMode = false }) {
         e.preventDefault();
         if (loading) return;
 
-        // Валидация зависит от типа
+        const error = validateStats(formData.stats, 'character', formData.level);
+        if (error) return alert(error);
+
         if (!playerMode && charType === 'pc' && !formData.user_id) {
             alert('Пожалуйста, выберите игрока для назначения персонажа.');
             return;
@@ -172,10 +180,18 @@ export default function CharacterForm({ playerMode = false }) {
                 name: formData.name,
                 race: formData.race,
                 class: formData.class,
-                level: formData.level,
+                level: Number(formData.level),
                 linked_npc_id: charType === 'mpc' && formData.linked_npc_id ? parseInt(formData.linked_npc_id, 10) : null,
                 image_path: formData.image_path || null,
-                stats: { ...formData.stats, skills: formData.skills, actions: formData.actions }
+                stats: {
+                    ...formData.stats,
+                    hp: Number(formData.stats.hp),
+                    current_hp: Number(formData.stats.current_hp),
+                    ac: Number(formData.stats.ac),
+                    xp: Number(formData.stats.xp),
+                    skills: formData.skills,
+                    actions: formData.actions
+                }
             };
 
             let createdCharId = characterId;
@@ -230,7 +246,7 @@ export default function CharacterForm({ playerMode = false }) {
                                 <input type="text" value={formData.name} onChange={(e) => handleChange('name', e.target.value)} required style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
                             </div>
 
-                            {/* Поле Игрок — ТОЛЬКО для ПС */}
+                            {/* Выбор игрока */}
                             {charType === 'pc' && !playerMode && (
                                 <div>
                                     <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>Игрок *</label>
@@ -252,7 +268,7 @@ export default function CharacterForm({ playerMode = false }) {
                                 </div>
                             )}
 
-                            {/* Поле Связанный НПС — ТОЛЬКО для МПС */}
+                            {/* Выбор связанного НПС */}
                             {charType === 'mpc' && (
                                 <div>
                                     <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>Связанный НПС</label>
@@ -287,7 +303,7 @@ export default function CharacterForm({ playerMode = false }) {
                             </div>
                             <div>
                                 <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>Уровень</label>
-                                <input type="number" min="1" max="20" value={formData.level} onChange={(e) => handleChange('level', parseInt(e.target.value) || 1)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
+                                <input {...statInput} value={formData.level} onChange={(e) => handleChange('level', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
                             </div>
                         </div>
                     </div>
@@ -306,14 +322,12 @@ export default function CharacterForm({ playerMode = false }) {
                             ))}
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>HP</label>
-                                <input type="number" value={formData.stats.hp} onChange={(e) => handleStatChange('hp', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
-                            </div>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>AC</label>
-                                <input type="number" value={formData.stats.ac} onChange={(e) => handleStatChange('ac', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
-                            </div>
+                            {Object.entries({ hp: 'Максимальные ХП', current_hp: 'Текущие ХП', ac: 'Класс брони', xp: 'Опыт' }).map(([key, label]) => (
+                                <div key={key}>
+                                    <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>{label}</label>
+                                    <input {...statInput} value={formData.stats[key]} onChange={(e) => handleStatChange(key, e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
+                                </div>
+                            ))}
                         </div>
                     </div>
 

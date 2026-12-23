@@ -1,3 +1,5 @@
+import { statInput } from '../utils/statInput.js';
+import { validateStats } from '../../../shared/validateStats.mjs';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api.js';
@@ -16,7 +18,7 @@ export default function PlayerPartyCreatureForm() {
 
     const backPath = `/worlds/${worldId}/campaigns/${campaignId}/player`;
 
-    // При редактировании — грузим запись из списка (отдельный GET-эндпоинт не нужен)
+    // Загрузка записи группового бестиария для редактирования
     useEffect(() => {
         if (!isEdit) return;
         setLoading(true);
@@ -45,13 +47,15 @@ export default function PlayerPartyCreatureForm() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const error = validateStats({ hp: formData.hp || undefined, ac: formData.ac || undefined }, 'party');
+        if (error) return setError(error);
         setSaving(true);
         setError('');
         const payload = {
             name: formData.name,
             type: formData.type || null,
-            hp: formData.hp ? parseInt(formData.hp, 10) : null,
-            ac: formData.ac ? parseInt(formData.ac, 10) : null,
+            hp: formData.hp ? Number(formData.hp) : null,
+            ac: formData.ac ? Number(formData.ac) : null,
             vulnerabilities: formData.vulnerabilities || null,
             resistances: formData.resistances || null,
             description: formData.description || null,
@@ -98,7 +102,7 @@ export default function PlayerPartyCreatureForm() {
                 )}
 
                 <form onSubmit={handleSubmit} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {/* ... все поля как в прошлом варианте, без изменений ... */}
+                    {/* Название существа */}
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold' }}>Название *</label>
                         <input type="text" value={formData.name} onChange={(e) => handleChange('name', e.target.value)} required style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
@@ -110,12 +114,12 @@ export default function PlayerPartyCreatureForm() {
                         </div>
                         <div>
                             <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold' }}>КБ</label>
-                            <input type="number" value={formData.ac} onChange={(e) => handleChange('ac', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
+                            <input {...statInput} value={formData.ac} onChange={(e) => handleChange('ac', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
                         </div>
                     </div>
                     <div>
-                        <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold' }}>ОЗ</label>
-                        <input type="number" value={formData.hp} onChange={(e) => handleChange('hp', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
+                        <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold' }}>Текущие ОЗ</label>
+                        <input {...statInput} value={formData.hp} onChange={(e) => handleChange('hp', e.target.value)} style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit' }} />
                     </div>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold' }}>Уязвимости</label>

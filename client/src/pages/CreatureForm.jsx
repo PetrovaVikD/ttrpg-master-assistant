@@ -1,3 +1,5 @@
+import { statInput } from '../utils/statInput.js';
+import { validateStats } from '../../../shared/validateStats.mjs';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
@@ -27,16 +29,14 @@ const ALIGNMENTS = [
 
 const ACTION_TYPES = ['Ближняя атака', 'Дальняя атака', 'Заклинание', 'Особое', 'Легендарное действие'];
 
-// ID системы D&D 5e (уточни свой ID из БД, обычно это 1)
 const SUPPORTED_SYSTEM_ID = 1;
 
-// Общий стиль для label — фиксированная высота, чтобы поля не прыгали
 const labelStyle = {
     display: 'block',
     marginBottom: '0.25rem',
     fontWeight: 'bold',
     color: 'var(--text-light)',
-    minHeight: '2.2em', // две строки — выравнивает все поля по одной линии
+    minHeight: '2.2em',
     lineHeight: '1.1em'
 };
 
@@ -49,7 +49,7 @@ export default function CreatureForm() {
 
     const [formData, setFormData] = useState({
         name: '', type: '', size: '', alignment: '',
-        hp: 10, ac: 10, speed: '30 фт.', cr: '0', xp: 10,
+        hp: 10, current_hp: 10, ac: 10, speed: '30 фт.', cr: '0', xp: 10,
         ability_scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
         skills: [],
         damage_resistances: [],
@@ -61,7 +61,6 @@ export default function CreatureForm() {
         description: '',
     });
 
-    // Отдельные состояния для текстового ввода массивов — чтобы курсор не прыгал
     const [resistText, setResistText] = useState('');
     const [dmgImmuneText, setDmgImmuneText] = useState('');
     const [condImmuneText, setCondImmuneText] = useState('');
@@ -71,21 +70,18 @@ export default function CreatureForm() {
     const [loading, setLoading] = useState(true);
     const [worldData, setWorldData] = useState(null);
 
-    // Единая функция инициализации данных
+    // Загрузка данных мира и существа
     useEffect(() => {
         const init = async () => {
             try {
-                // 1. Получаем данные мира (нужно для проверки системы)
                 const worldRes = await api.get(`/worlds/${worldId}`);
                 setWorldData(worldRes.data);
 
-                // 2. Если режим редактирования, загружаем существо
                 if (isEdit) {
                     const creatureRes = await api.get(`/creatures/${creatureId}`);
                     const c = creatureRes.data;
                     const stats = c.stats || {};
 
-                    // Безопасное извлечение массивов
                     const skills = Array.isArray(stats.skills) ? stats.skills : [];
                     const dmgRes = Array.isArray(stats.damage_resistances) ? stats.damage_resistances : [];
                     const dmgImm = Array.isArray(stats.damage_immunities) ? stats.damage_immunities : [];
@@ -96,11 +92,12 @@ export default function CreatureForm() {
                         type: c.type || '',
                         size: stats.size || '',
                         alignment: stats.alignment || '',
-                        hp: stats.hp ?? 10,
-                        ac: stats.ac ?? 10,
+                        hp: stats.hp ?? stats.hit_points ?? 10,
+                        current_hp: stats.current_hp ?? stats.currentHp ?? stats.hp ?? stats.hit_points ?? 10,
+                        ac: stats.ac ?? stats.armor_class ?? 10,
                         speed: stats.speed || '30 фт.',
-                        cr: stats.cr ?? '0',
-                        xp: stats.xp ?? 10,
+                        cr: stats.cr ?? stats.level ?? '0',
+                        xp: stats.xp ?? stats.experience ?? 10,
                         ability_scores: stats.ability_scores || { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
                         skills,
                         damage_resistances: dmgRes,
@@ -112,7 +109,6 @@ export default function CreatureForm() {
                         description: c.description || '',
                     });
 
-                    // Обновляем текстовые поля для массивов
                     setResistText(dmgRes.join(', '));
                     setDmgImmuneText(dmgImm.join(', '));
                     setCondImmuneText(condImm.join(', '));
@@ -136,7 +132,7 @@ export default function CreatureForm() {
         setFormData(prev => {
             const updated = { ...prev, [name]: value };
             if (name === 'cr') {
-                updated.xp = calculateXP(value);
+                updated.xp = calculateXP(value.replace(',', '.'));
             }
             return updated;
         });
@@ -165,7 +161,7 @@ export default function CreatureForm() {
     };
 
     const handleAddAction = () => {
-        if (!newAction.name.trim()) return;
+        if (!newAction.name.trim()) return alert('Введите название действия.');
 
         setFormData(prev => ({
             ...prev,
@@ -213,14 +209,17 @@ export default function CreatureForm() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const error = validateStats(formData, 'creature');
+        if (error) return alert(error);
         try {
             const stats = {
                 size: formData.size,
                 type: formData.type,
-                hp: formData.hp,
-                ac: formData.ac,
+                hp: Number(formData.hp),
+                current_hp: Number(formData.current_hp),
+                ac: Number(formData.ac),
                 cr: formData.cr,
-                xp: formData.xp,
+                xp: Number(formData.xp),
                 speed: formData.speed,
                 alignment: formData.alignment,
                 senses: formData.senses,
@@ -252,10 +251,8 @@ export default function CreatureForm() {
         }
     };
 
-    // Показываем загрузку, пока нет данных мира или существа
     if (loading) return <div style={{ padding: '2rem' }}>Загрузка...</div>;
 
-    // Проверка системы после загрузки мира
     if (worldData && worldData.game_system_id !== SUPPORTED_SYSTEM_ID) {
         return (
             <div className="panel" style={{ padding: '2rem', textAlign: 'center' }}>
@@ -312,14 +309,18 @@ export default function CreatureForm() {
                             </div>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1rem', marginTop: '1rem' }}>
                             <div>
                                 <label style={labelStyle}>Класс брони</label>
-                                <input type="number" value={formData.ac} onChange={(e) => handleChange('ac', parseInt(e.target.value) || 0)} style={inputStyle} />
+                                <input {...statInput} value={formData.ac} onChange={(e) => handleChange('ac', e.target.value)} style={inputStyle} />
                             </div>
                             <div>
-                                <label style={labelStyle}>Хиты</label>
-                                <input type="number" value={formData.hp} onChange={(e) => handleChange('hp', parseInt(e.target.value) || 0)} style={inputStyle} />
+                                <label style={labelStyle}>Максимальные ХП</label>
+                                <input {...statInput} value={formData.hp} onChange={(e) => handleChange('hp', e.target.value)} style={inputStyle} />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Текущие ХП</label>
+                                <input {...statInput} value={formData.current_hp} onChange={(e) => handleChange('current_hp', e.target.value)} style={inputStyle} />
                             </div>
                             <div>
                                 <label style={labelStyle}>Уровень опасности</label>
@@ -327,7 +328,7 @@ export default function CreatureForm() {
                             </div>
                             <div>
                                 <label style={labelStyle}>Опыт</label>
-                                <input type="number" value={formData.xp} onChange={(e) => handleChange('xp', parseInt(e.target.value) || 0)} style={inputStyle} />
+                                <input {...statInput} value={formData.xp} onChange={(e) => handleChange('xp', e.target.value)} style={inputStyle} />
                             </div>
                         </div>
                     </div>

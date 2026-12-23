@@ -44,7 +44,6 @@ export default function CharactersList({
     characterType = 'mpc',
     compact: compactMode = false
 }) {
-    // Компактный режим используется только для МПС
     const compact = compactMode && characterType === 'mpc';
 
     const [characters, setCharacters] = useState([]);
@@ -496,7 +495,7 @@ export default function CharactersList({
                                             </div>
                                         ))}
 
-                                        {/* Сокращение списка на главном экране */}
+                                        {/* Сворачивание списка */}
                                         {!compact && stats.actions.length > 2 && (
                                             <div style={{
                                                 fontSize: '0.8rem',
@@ -509,7 +508,7 @@ export default function CharactersList({
                                     </div>
                                 )}
 
-                                {/* Управление только на главном экране */}
+                                {/* Управление персонажем */}
                                 {isMaster && !compact && (
                                     <div style={{
                                         display: 'flex',

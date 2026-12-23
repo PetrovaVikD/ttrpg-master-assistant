@@ -1,3 +1,4 @@
+import { validateStats } from '../../../shared/validateStats.mjs';
 import { Router } from 'express';
 import { authMiddleware, playerOnly } from '../middleware/auth.js';
 import { queryAsUser } from '../db.js';
@@ -34,35 +35,10 @@ function parsePositiveId(value) {
 
 // Проверка необязательного числового поля smallint
 function parseOptionalSmallInt(value, fieldName) {
-    if (
-        value === undefined ||
-        value === null ||
-        value === ''
-    ) {
-        return null;
-    }
-
-    if (
-        typeof value !== 'number' &&
-        (
-            typeof value !== 'string' ||
-            !/^\d+$/.test(value)
-        )
-    ) {
-        throw new RangeError(`Invalid ${fieldName}`);
-    }
-
-    const number = Number(value);
-
-    if (
-        !Number.isInteger(number) ||
-        number < 0 ||
-        number > 32767
-    ) {
-        throw new RangeError(`Invalid ${fieldName}`);
-    }
-
-    return number;
+    if (value == null || value === '') return null;
+    const error = validateStats({ [fieldName]: value }, 'party');
+    if (error) throw new RangeError(error);
+    return Number(value);
 }
 
 // Проверка участия игрока в кампании
@@ -243,7 +219,7 @@ function handlePartyCreatureError(res, err) {
 }
 
 
-// GET /api/player/campaigns — кампании, где игрок approved
+// GET /api/player/campaigns - Получение списка кампаний игрока
 router.get('/campaigns', async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -264,7 +240,7 @@ router.get('/campaigns', async (req, res) => {
 });
 
 
-// GET /api/player/campaigns/:id/session-status — состояние сессии
+// GET /api/player/campaigns/:id/session-status - Проверка состояния игровой сессии
 router.get('/campaigns/:id/session-status', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -295,7 +271,7 @@ router.get('/campaigns/:id/session-status', partyNoteAccess, async (req, res) =>
 
 
 
-// GET /api/player/campaigns/:id/characters — только свои ПС
+// GET /api/player/campaigns/:id/characters - Получение списка персонажей, назначенных игроку
 router.get('/campaigns/:id/characters', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -320,7 +296,7 @@ router.get('/campaigns/:id/characters', partyNoteAccess, async (req, res) => {
 
 
 
-// GET /api/player/campaigns/:id/npcs — видимые НПС мира кампании
+// GET /api/player/campaigns/:id/npcs - Получение доступных игроку неигровых персонажей
 router.get('/campaigns/:id/npcs', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -352,7 +328,7 @@ router.get('/campaigns/:id/npcs', partyNoteAccess, async (req, res) => {
 
 
 
-// GET /api/player/campaigns/:id/locations — видимые локации
+// GET /api/player/campaigns/:id/locations - Получение доступных игроку локаций
 router.get('/campaigns/:id/locations', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -383,7 +359,7 @@ router.get('/campaigns/:id/locations', partyNoteAccess, async (req, res) => {
 
 
 
-// GET /api/player/campaigns/:id/items — видимые предметы
+// GET /api/player/campaigns/:id/items - Получение доступных игроку предметов
 router.get('/campaigns/:id/items', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -413,7 +389,7 @@ router.get('/campaigns/:id/items', partyNoteAccess, async (req, res) => {
 });
 
 
-// GET /api/player/campaigns/:id/party-creatures
+// GET /api/player/campaigns/:id/party-creatures - Получение списка существ группового бестиария
 router.get('/campaigns/:id/party-creatures', async (req, res) => {
     const campaignId = parsePositiveId(req.params.id);
 
@@ -452,7 +428,7 @@ router.get('/campaigns/:id/party-creatures', async (req, res) => {
     }
 });
 
-// POST /api/player/campaigns/:id/party-creatures
+// POST /api/player/campaigns/:id/party-creatures - Добавление существа в групповой бестиарий
 router.post('/campaigns/:id/party-creatures', async (req, res) => {
     const campaignId = parsePositiveId(req.params.id);
 
@@ -530,7 +506,7 @@ router.post('/campaigns/:id/party-creatures', async (req, res) => {
     }
 });
 
-// PATCH /api/player/campaigns/:id/party-creatures/:creatureId
+// PATCH /api/player/campaigns/:id/party-creatures/:creatureId - Изменение записи группового бестиария
 router.patch(
     '/campaigns/:id/party-creatures/:creatureId',
     async (req, res) => {
@@ -627,7 +603,7 @@ router.patch(
     }
 );
 
-// DELETE /api/player/campaigns/:id/party-creatures/:creatureId
+// DELETE /api/player/campaigns/:id/party-creatures/:creatureId - Удаление существа из группового бестиария
 router.delete(
     '/campaigns/:id/party-creatures/:creatureId',
     async (req, res) => {
@@ -682,7 +658,7 @@ router.delete(
 
 
 
-// GET /api/player/campaigns/:id/notes — все видимые заметки (групповые + мастерские)
+// GET /api/player/campaigns/:id/notes - Получение групповых заметок и доступных игроку заметок мастера
 router.get('/campaigns/:id/notes', partyNoteAccess, async (req, res) => {
     try {
         const campId = req.partyCampaignId;
@@ -691,6 +667,7 @@ router.get('/campaigns/:id/notes', partyNoteAccess, async (req, res) => {
             req.user.id,
             `SELECT
                 pn.id, pn.title, pn.content, pn.author_id,
+                pn.author_id = $2 AS can_edit,
                 pn.created_at, pn.updated_at,
                 u.email AS author_email,
                 pns.id AS section_id,
@@ -701,7 +678,7 @@ router.get('/campaigns/:id/notes', partyNoteAccess, async (req, res) => {
              LEFT JOIN users u ON u.id = pn.author_id
              WHERE pns.campaign_id = $1
              ORDER BY pns.sort_order, pn.created_at DESC, pn.id DESC`,
-            [campId]
+            [campId, req.user.id]
         );
 
 
@@ -740,7 +717,7 @@ router.get('/campaigns/:id/notes', partyNoteAccess, async (req, res) => {
 });
 
 
-// GET /api/player/campaigns/:id/party-notes — список групповых заметок
+// GET /api/player/campaigns/:id/party-notes - Получение списка групповых заметок
 router.get('/campaigns/:id/party-notes', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -763,7 +740,7 @@ router.get('/campaigns/:id/party-notes', partyNoteAccess, async (req, res) => {
 });
 
 
-// GET /api/player/campaigns/:id/party-note-sections — разделы групповых заметок
+// GET /api/player/campaigns/:id/party-note-sections - Получение разделов групповых заметок в порядке отображения
 router.get('/campaigns/:id/party-note-sections', partyNoteAccess, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -783,7 +760,7 @@ router.get('/campaigns/:id/party-note-sections', partyNoteAccess, async (req, re
 
 
 
-// POST /api/player/campaigns/:id/party-note-sections — создать раздел групповых заметок
+// POST /api/player/campaigns/:id/party-note-sections - Создание раздела групповых заметок
 router.post('/campaigns/:id/party-note-sections', partyNoteAccess, async (req, res) => {
     const { name, sort_order } = req.body ?? {};
 
@@ -820,7 +797,51 @@ router.post('/campaigns/:id/party-note-sections', partyNoteAccess, async (req, r
 
 
 
-// POST /api/player/campaigns/:id/party-notes — создать групповую заметку
+// PATCH /api/player/campaigns/:id/party-note-sections/:sectionId - Переименование раздела групповых заметок
+router.patch('/campaigns/:id/party-note-sections/:sectionId', partyNoteAccess, async (req, res) => {
+    const sectionId = parsePositiveId(req.params.sectionId);
+    const name = req.body?.name;
+    if (!sectionId || !isValidNoteText(name, 100)) {
+        return res.status(400).json({ error: 'Укажите раздел и название длиной до 100 символов' });
+    }
+
+    try {
+        const { rows } = await queryAsUser(req.user.id,
+            `UPDATE party_note_sections SET name = $1
+             WHERE id = $2 AND campaign_id = $3
+             RETURNING id, campaign_id, name, sort_order, created_at`,
+            [name.trim(), sectionId, req.partyCampaignId]
+        );
+        if (!rows.length) return res.status(404).json({ error: 'Раздел не найден' });
+        res.json(rows[0]);
+    } catch (err) {
+        return handlePartyNoteError(res, err);
+    }
+});
+
+// DELETE /api/player/campaigns/:id/party-note-sections/:sectionId - Удаление пустого раздела групповых заметок
+router.delete('/campaigns/:id/party-note-sections/:sectionId', partyNoteAccess, async (req, res) => {
+    const sectionId = parsePositiveId(req.params.sectionId);
+    if (!sectionId) return res.status(400).json({ error: 'Некорректный номер раздела' });
+
+    try {
+        const { rows } = await queryAsUser(req.user.id,
+            `DELETE FROM party_note_sections s
+             WHERE s.id = $1 AND s.campaign_id = $2
+               AND NOT EXISTS (SELECT 1 FROM party_notes WHERE section_id = s.id)
+             RETURNING s.id`,
+            [sectionId, req.partyCampaignId]
+        );
+        if (!rows.length) {
+            return res.status(409).json({ error: 'Раздел недоступен или содержит заметки. Обновите список.' });
+        }
+        res.sendStatus(204);
+    } catch (err) {
+        return handlePartyNoteError(res, err);
+    }
+});
+
+// POST /api/player/campaigns/:id/party-notes - Создание групповой заметки в разделе «Общее»
 router.post('/campaigns/:id/party-notes', partyNoteAccess, async (req, res) => {
     const { title, content } = req.body ?? {};
 
@@ -848,7 +869,7 @@ router.post('/campaigns/:id/party-notes', partyNoteAccess, async (req, res) => {
 });
 
 
-// POST /api/player/campaigns/:id/notes — создать групповую заметку
+// POST /api/player/campaigns/:id/notes - Создание групповой заметки в выбранном разделе или разделе «Общее»
 router.post('/campaigns/:id/notes', partyNoteAccess, async (req, res) => {
     const { title, content, section_id } = req.body ?? {};
 
@@ -911,9 +932,13 @@ router.post('/campaigns/:id/notes', partyNoteAccess, async (req, res) => {
 
 
 
-// PATCH /api/player/campaigns/:id/notes/:noteId — редактировать групповую заметку
+// PATCH /api/player/campaigns/:id/notes/:noteId - Редактирование собственной заметки и перенос между разделами группы
 router.patch('/campaigns/:id/notes/:noteId', partyNoteAccess, async (req, res) => {
-    const { title, content } = req.body ?? {};
+    const { title, content, target_section_id } = req.body ?? {};
+    const targetId = parsePositiveId(target_section_id);
+    if (target_section_id !== undefined && !targetId) {
+        return res.status(400).json({ error: 'Некорректный номер раздела' });
+    }
 
     const noteId = parsePositiveId(req.params.noteId);
 
@@ -930,6 +955,7 @@ router.patch('/campaigns/:id/notes/:noteId', partyNoteAccess, async (req, res) =
             req.user.id,
             `UPDATE party_notes AS pn
              SET title = COALESCE($1, pn.title),
+                 section_id = COALESCE($7::integer, pn.section_id),
                  content = CASE
                      WHEN $2::boolean THEN $3::jsonb
                      ELSE pn.content
@@ -940,6 +966,9 @@ router.patch('/campaigns/:id/notes/:noteId', partyNoteAccess, async (req, res) =
                AND pn.author_id = $5
                AND pn.section_id = pns.id
                AND pns.campaign_id = $6
+               AND ($7::integer IS NULL OR EXISTS (
+                   SELECT 1 FROM party_note_sections WHERE id = $7 AND campaign_id = $6
+               ))
              RETURNING pn.id, pn.title, pn.content,
                        pn.author_id, pn.updated_at`,
             [
@@ -948,7 +977,8 @@ router.patch('/campaigns/:id/notes/:noteId', partyNoteAccess, async (req, res) =
                 serializePartyContent(content),
                 noteId,
                 req.user.id,
-                req.partyCampaignId
+                req.partyCampaignId,
+                targetId
             ]
         );
 
@@ -964,7 +994,7 @@ router.patch('/campaigns/:id/notes/:noteId', partyNoteAccess, async (req, res) =
 
 
 
-// GET /api/player/campaigns/:id/notes/:sectionId — просмотр секции мастера
+// GET /api/player/campaigns/:id/notes/:sectionId - Просмотр доступного игроку раздела заметок мастера
 router.get('/campaigns/:id/notes/:sectionId', partyNoteAccess, async (req, res) => {
     const sectionId = parsePositiveId(req.params.sectionId);
 
@@ -1021,7 +1051,7 @@ router.get('/campaigns/:id/notes/:sectionId', partyNoteAccess, async (req, res) 
 
 
 
-// DELETE /api/player/campaigns/:id/party-notes/:noteId — удалить групповую заметку
+// DELETE /api/player/campaigns/:id/party-notes/:noteId - Удаление собственной групповой заметки
 router.delete('/campaigns/:id/party-notes/:noteId', partyNoteAccess, async (req, res) => {
     const noteId = parsePositiveId(req.params.noteId);
 
@@ -1057,7 +1087,7 @@ router.delete('/campaigns/:id/party-notes/:noteId', partyNoteAccess, async (req,
 });
 
 
-// GET /api/player/campaigns/:id/map — активная карта + видимые токены
+// GET /api/player/campaigns/:id/map - Получение опубликованной карты кампании
 router.get('/campaigns/:id/map', partyNoteAccess, async (req, res) => {
     try {
         const campaignId = req.partyCampaignId;
@@ -1135,6 +1165,7 @@ router.get('/campaigns/:id/map', partyNoteAccess, async (req, res) => {
     }
 });
 
+// POST /api/player/campaigns/:id/maps/:mapId/drawing - Добавление штриха игрока на общий слой рисунка
 router.post(
     '/campaigns/:id/maps/:mapId/drawing',
     partyNoteAccess,
@@ -1208,6 +1239,7 @@ router.post(
     }
 );
 
+// PATCH /api/player/campaigns/:campaignId/maps/:mapId/tokens/:tokenId - Перемещение токена персонажа игрока на карте
 router.patch(
     '/campaigns/:campaignId/maps/:mapId/tokens/:tokenId',
     authMiddleware,
@@ -1276,8 +1308,7 @@ router.patch(
 );
 
 
-// GET /api/player/campaigns/:campaignId/characters/:characterId
-// Получение собственного персонажа игроком.
+// GET /api/player/campaigns/:campaignId/characters/:characterId - Получение данных персонажа, назначенного игроку
 router.get(
     '/campaigns/:campaignId/characters/:characterId',
     playerOnly,
@@ -1349,8 +1380,7 @@ router.get(
 );
 
 
-// PUT /api/player/campaigns/:campaignId/characters/:characterId
-// Редактирование собственного персонажа.
+// PUT /api/player/campaigns/:campaignId/characters/:characterId - Редактирование игроком своего персонажа
 router.put(
     '/campaigns/:campaignId/characters/:characterId',
     playerOnly,
@@ -1389,15 +1419,8 @@ router.put(
                 });
             }
 
-            if (
-                !Number.isInteger(Number(level)) ||
-                Number(level) < 1 ||
-                Number(level) > 20
-            ) {
-                return res.status(400).json({
-                    error: 'Уровень должен быть от 1 до 20'
-                });
-            }
+            const error = validateStats(stats, 'character', level ?? null);
+            if (error) return res.status(400).json({ error });
 
             if (
                 stats === null ||

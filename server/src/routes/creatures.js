@@ -1,3 +1,4 @@
+import { validateStats } from '../../../shared/validateStats.mjs';
 import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -27,7 +28,7 @@ router.get('/worlds/:worldId/creatures', async (req, res) => {
     }
 });
 
-//GET /api/creatures/:id - Получение данных одного существа по ID
+// GET /api/creatures/:id - Получение данных существа
 router.get('/creatures/:id', async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -44,13 +45,16 @@ router.get('/creatures/:id', async (req, res) => {
     }
 });
 
-//POST /api/worlds/:worldId/creatures - Создание нового существа. Все характеристики передаются внутри объекта stats
+// POST /api/worlds/:worldId/creatures - Добавление существа в бестиарий мира
 router.post('/worlds/:worldId/creatures', masterOnly, async (req, res) => {
-    const { name, type, description, stats, image_path } = req.body;
+    const { name, type, description, stats, image_path } = req.body ?? {};
 
     if (!name) {
         return res.status(400).json({ error: 'name is required' });
     }
+
+    const error = validateStats(stats, 'creature', req.body?.level);
+    if (error) return res.status(400).json({ error });
 
     try {
         const result = await queryAsUser(
@@ -85,7 +89,7 @@ router.post('/worlds/:worldId/creatures', masterOnly, async (req, res) => {
 });
 
 
-// PUT /api/creatures/:id
+// PUT /api/creatures/:id - Изменение данных существа
 router.put('/creatures/:id', masterOnly, async (req, res) => {
     const {
         name,
@@ -94,6 +98,9 @@ router.put('/creatures/:id', masterOnly, async (req, res) => {
         stats,
         image_path
     } = req.body ?? {};
+
+    const error = validateStats(stats, 'creature', req.body?.level);
+    if (error) return res.status(400).json({ error });
 
     try {
         const old = await queryAsUser(
@@ -185,7 +192,7 @@ router.put('/creatures/:id', masterOnly, async (req, res) => {
 });
 
 
-// DELETE /api/creatures/:id
+// DELETE /api/creatures/:id - Удаление существа из бестиария
 router.delete('/creatures/:id', masterOnly, async (req, res) => {
     try {
         const creature = await queryAsUser(

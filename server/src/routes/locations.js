@@ -170,7 +170,7 @@ function removeImage(imagePath) {
     }
 }
 
-// GET /api/worlds/:worldId/locations — плоский список (дерево соберёт клиент)
+// GET /api/worlds/:worldId/locations - Получение списка локаций мира
 router.get('/worlds/:worldId/locations', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -195,7 +195,7 @@ router.get('/worlds/:worldId/locations', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/locations/:id — одна локация (для формы редактирования)
+// GET /api/locations/:id - Получение данных локации
 router.get('/locations/:id', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -215,7 +215,7 @@ router.get('/locations/:id', masterOnly, async (req, res) => {
     }
 });
 
-// PATCH /api/locations/:id/visibility — изменение видимости
+// PATCH /api/locations/:id/visibility - Настройка видимости локации для игроков
 router.patch('/locations/:id/visibility', masterOnly, async (req, res) => {
     const { visible_to_all, campaign_ids } = req.body ?? {};
 
@@ -311,7 +311,7 @@ router.patch('/locations/:id/visibility', masterOnly, async (req, res) => {
     }
 });
 
-// POST /api/worlds/:worldId/locations — создать
+// POST /api/worlds/:worldId/locations - Создание локации в игровом мире
 router.post('/worlds/:worldId/locations', masterOnly, async (req, res) => {
     const {
         name, level, parent_id, description,
@@ -377,7 +377,7 @@ router.post('/worlds/:worldId/locations', masterOnly, async (req, res) => {
     }
 });
 
-// PUT /api/locations/:id — обновить
+// PUT /api/locations/:id - Изменение данных локации
 router.put('/locations/:id', masterOnly, async (req, res) => {
     const {
         name, level, parent_id, description,
@@ -483,7 +483,7 @@ router.put('/locations/:id', masterOnly, async (req, res) => {
     }
 });
 
-// DELETE /api/locations/:id — удалить вместе со всеми потомками
+// DELETE /api/locations/:id - Удаление локации
 router.delete('/locations/:id', masterOnly, async (req, res) => {
     try {
         const locationResult = await queryAsUser(

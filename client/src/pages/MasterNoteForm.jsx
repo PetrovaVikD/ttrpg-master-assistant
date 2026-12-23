@@ -22,7 +22,7 @@ export default function MasterNoteForm() {
                 .then(res => {
                     setFormData({
                         title: res.data.name,
-                        content: '', // content не редактируется на уровне секции
+                        content: '',
                         tags: res.data.tags || [],
                     });
                 })
@@ -38,7 +38,7 @@ export default function MasterNoteForm() {
     };
 
     const handleAddTag = () => {
-        if (!newTag.trim()) return;
+        if (!newTag.trim()) return alert('Введите название тега.');
         if (formData.tags.includes(newTag.trim())) {
             setNewTag('');
             return;
@@ -125,7 +125,7 @@ export default function MasterNoteForm() {
                         />
                     </div>
 
-                    {/* Поле "Содержание" только при создании — при редактировании content живёт в подзаметках */}
+                    {/* Содержание новой заметки */}
                     {!isEdit && (
                         <div>
                             <label style={{ display: 'block', marginBottom: '0.25rem', fontWeight: 'bold', color: 'var(--text-light)' }}>Содержание *</label>

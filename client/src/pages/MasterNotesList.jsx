@@ -1,3 +1,4 @@
+import { noteText } from '../utils/noteText.js';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
@@ -163,8 +164,8 @@ export default function MasterNotesList({ campaignId, isMaster }) {
                                 )}
                             </div>
 
-                            <p style={{ fontFamily: "'PT Serif', serif", fontSize: '1.1rem', lineHeight: '1.5', margin: '0 0 1rem 0', color: '#d4c5b0' }}>
-                                {section.first_note_content || 'Нет содержания'}
+                            <p style={{ fontFamily: "'PT Serif', serif", fontSize: '1.1rem', lineHeight: '1.5', margin: '0 0 1rem 0', whiteSpace: 'pre-wrap', color: '#d4c5b0' }}>
+                                {noteText(section.first_note_content) || 'Нет содержания'}
                             </p>
 
                             {section.first_note_tags && section.first_note_tags.length > 0 && (

@@ -33,7 +33,7 @@ function parsePositiveId(value) {
         : null;
 }
 
-// GET /api/campaigns/:campaignId/characters
+// GET /api/campaigns/:campaignId/characters - Получение списка персонажей кампании
 router.get('/campaigns/:campaignId/characters', async (req, res) => {
     try {
         const query = `
@@ -67,7 +67,7 @@ router.get('/campaigns/:campaignId/characters', async (req, res) => {
     }
 });
 
-// POST /api/campaigns/:campaignId/assign-character
+// POST /api/campaigns/:campaignId/assign-character - Назначение персонажа игроку в кампании
 router.post(
     '/campaigns/:campaignId/assign-character',
     masterOnly,

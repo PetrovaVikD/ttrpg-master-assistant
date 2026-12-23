@@ -88,7 +88,6 @@ export default function BestiaryList({
         return matchesFilter && matchesSearch;
     });
 
-    // Состояние загрузки
     if (loading) {
         return (
             <div style={{
@@ -102,7 +101,6 @@ export default function BestiaryList({
         );
     }
 
-    // Сообщение об ошибке
     if (error) {
         return (
             <div
@@ -212,7 +210,7 @@ export default function BestiaryList({
                         </option>
                     </select>
 
-                    {/* Создание только на главном экране */}
+                    {/* Создание существа */}
                     {isMaster && !compact && (
                         <button
                             onClick={() => navigate(
@@ -268,7 +266,6 @@ export default function BestiaryList({
                     {filteredCreatures.map(creature => {
                         const stats = creature.stats || {};
 
-                        // Размер существа
                         const sizeMap = {
                             Tiny: 'Крошечный',
                             Small: 'Маленький',
@@ -283,13 +280,11 @@ export default function BestiaryList({
                             stats.size ||
                             '—';
 
-                        // Мировоззрение
                         const displayAlignment = stats.alignment
                             ? stats.alignment.charAt(0).toUpperCase() +
                             stats.alignment.slice(1)
                             : '';
 
-                        // Скорость перемещения
                         let displaySpeed = '—';
 
                         if (typeof stats.speed === 'string') {
@@ -313,7 +308,6 @@ export default function BestiaryList({
                                 .join(', ');
                         }
 
-                        // Навыки существа
                         const skillsData = stats.skills || {};
 
                         const skillLabels = {
@@ -349,7 +343,6 @@ export default function BestiaryList({
                                     return `${label} ${mod}`;
                                 });
 
-                        // Дополнительные характеристики
                         const actions = stats.actions || [];
                         const bonusActions = stats.bonus_actions || [];
                         const traits = stats.traits || [];
@@ -572,7 +565,6 @@ export default function BestiaryList({
 
                                         let value = '—';
 
-                                        // Поддержка встроенных существ
                                         if (
                                             stats.ability_scores &&
                                             typeof stats.ability_scores === 'object'
@@ -592,7 +584,6 @@ export default function BestiaryList({
                                                 '—';
                                         }
 
-                                        // Поддержка пользовательских существ
                                         else if (stats[stat] !== undefined) {
                                             value = stats[stat];
                                         }
@@ -823,8 +814,6 @@ export default function BestiaryList({
                                             let desc =
                                                 action.description || '';
 
-                                            // Формирование описания,
-                                            // если оно отсутствует
                                             if (!desc) {
                                                 const parts = [];
 
@@ -992,7 +981,7 @@ export default function BestiaryList({
                                     </>
                                 )}
 
-                                {/* Редактирование только на главном экране */}
+                                {/* Редактирование существа */}
                                 {isMaster &&
                                     !compact &&
                                     !creature.is_builtin && (

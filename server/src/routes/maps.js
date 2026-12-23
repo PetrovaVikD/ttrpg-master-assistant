@@ -12,9 +12,6 @@ const router = Router();
 
 router.use(authMiddleware);
 
-// ============================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-// ============================================
 
 function parseId(value) {
     if (
@@ -68,10 +65,8 @@ function handleError(res, err) {
     });
 }
 
-// ============================================
-// ПРОВЕРКА ДОСТУПА К КАМПАНИИ
-// ============================================
 
+// Проверка доступа к кампании
 async function campaignAccess(req, res, next) {
     try {
         const campaignId = parseId(
@@ -124,10 +119,8 @@ async function campaignAccess(req, res, next) {
     }
 }
 
-// ============================================
-// ПРОВЕРКА ДОСТУПА К КАРТЕ
-// ============================================
 
+// Проверка доступа к карте
 async function mapAccess(req, res, next) {
     try {
         const mapId = parseId(req.params.mapId);
@@ -165,10 +158,8 @@ async function mapAccess(req, res, next) {
     }
 }
 
-// ============================================
-// ТРАНЗАКЦИЯ ДЛЯ ИЗМЕНЕНИЯ СОСТОЯНИЯ КАРТ
-// ============================================
 
+// Выполнение изменений карты в транзакции
 async function withMapTransaction(req, callback) {
     const client = await pool.connect();
 
@@ -236,10 +227,8 @@ function handleTransactionError(res, err) {
     return handleError(res, err);
 }
 
-// ============================================
-// GET: СПИСОК КАРТ КАМПАНИИ
-// ============================================
 
+// GET /api/campaigns/:campaignId/maps - Получение списка карт кампании
 router.get(
     '/:campaignId/maps',
     masterOnly,
@@ -277,10 +266,8 @@ router.get(
     }
 );
 
-// ============================================
-// GET: ПОЛУЧЕНИЕ ОДНОЙ КАРТЫ
-// ============================================
 
+// GET /api/campaigns/:campaignId/maps/:mapId - Получение данных карты кампании
 router.get(
     '/:campaignId/maps/:mapId',
     masterOnly,
@@ -291,10 +278,8 @@ router.get(
     }
 );
 
-// ============================================
-// POST: СОЗДАНИЕ КАРТЫ
-// ============================================
 
+// POST /api/campaigns/:campaignId/maps - Создание скрытой карты кампании
 router.post(
     '/:campaignId/maps',
     masterOnly,
@@ -328,8 +313,6 @@ router.post(
                 });
             }
 
-            // Новая карта ВСЕГДА создаётся скрытой.
-            // Публикация выполняется отдельным действием мастера.
             const map = await withMapTransaction(
                 req,
                 async (client) => {
@@ -375,10 +358,8 @@ router.post(
     }
 );
 
-// ============================================
-// PATCH: СОХРАНЕНИЕ СЛОЁВ РИСОВАНИЯ И ТУМАНА
-// ============================================
 
+// PATCH /api/campaigns/:campaignId/maps/:mapId/layers - Сохранение изменений слоёв карты
 router.patch(
     '/:campaignId/maps/:mapId/layers',
     masterOnly,
@@ -425,10 +406,8 @@ router.patch(
     }
 );
 
-// ============================================
-// PATCH: ИЗМЕНЕНИЕ КАРТЫ
-// ============================================
 
+// PATCH /api/campaigns/:campaignId/maps/:mapId - Изменение параметров карты
 router.patch(
     '/:campaignId/maps/:mapId',
     masterOnly,
@@ -530,18 +509,9 @@ router.patch(
     }
 );
 
-// ============================================
-// PATCH: АКТИВАЦИЯ И ДЕАКТИВАЦИЯ КАРТЫ
-// ============================================
 
-// PATCH /api/campaigns/:campaignId/maps/:mapId/activate
-//
-// { "is_active": true }  — показать карту игрокам
-// { "is_active": false } — скрыть карту от игроков
-//
-// Если is_active не передан, старый клиент
-// по-прежнему сможет активировать карту.
 
+// PATCH /api/campaigns/:campaignId/maps/:mapId/activate - Публикация карты для игроков или снятие её с публикации
 router.patch(
     '/:campaignId/maps/:mapId/activate',
     masterOnly,
@@ -608,7 +578,6 @@ router.patch(
                         return result.rows[0];
                     }
 
-                    // Карта уже активна.
                     if (current.rows[0].is_active) {
                         return current.rows[0];
                     }
@@ -646,10 +615,8 @@ router.patch(
     }
 );
 
-// ============================================
-// DELETE: УДАЛЕНИЕ КАРТЫ
-// ============================================
 
+// DELETE /api/campaigns/:campaignId/maps/:mapId - Удаление карты кампании
 router.delete(
     '/:campaignId/maps/:mapId',
     masterOnly,
@@ -677,8 +644,6 @@ router.delete(
                         throw error;
                     }
 
-                    // Не активируем следующую карту автоматически.
-                    // Если удалена активная карта, activeMapId будет null.
                     const active = await client.query(
                         `SELECT id
                          FROM maps

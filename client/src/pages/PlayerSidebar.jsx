@@ -1,3 +1,4 @@
+import { noteText } from '../utils/noteText.js';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
@@ -176,12 +177,19 @@ const TABS = [
 
 export default function PlayerSidebar({ campaignId, worldId }) {
     const [activeTab, setActiveTab] = useState('characters');
-    const [data, setData] = useState([]); // ← массив вместо объекта
+    const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
-    const [notesMode, setNotesMode] = useState('list'); // ← исправлена опечатка "onst"
+    const [notesMode, setNotesMode] = useState('list');
+    const [partySectionId, setPartySectionId] = useState(null);
+    const [targetSectionId, setTargetSectionId] = useState(null);
+    const [sectionName, setSectionName] = useState('');
+    const [revision, setRevision] = useState(0);
+    const [saving, setSaving] = useState(false);
+    const partyBase = `/player/campaigns/${campaignId}`;
+    const refreshNotes = () => setRevision(value => value + 1);
     const [selectedSection, setSelectedSection] = useState(null);
     const [sectionNotes, setSectionNotes] = useState([]);
     const [newNoteTitle, setNewNoteTitle] = useState('');
@@ -190,12 +198,18 @@ export default function PlayerSidebar({ campaignId, worldId }) {
     const [editTitle, setEditTitle] = useState('');
     const [editContent, setEditContent] = useState('');
 
-    // При смене вкладки сбрасываем режим заметок
+    // Сброс состояния заметок при смене вкладки или кампании
     useEffect(() => {
-        if (activeTab !== 'notes') {
-            setNotesMode('list');
-            setSelectedSection(null);
-        }
+        setNotesMode('list');
+        setSelectedSection(null);
+        setPartySectionId(null);
+        setEditingNoteId(null);
+        setNewNoteTitle('');
+        setNewNoteContent('');
+    }, [activeTab, campaignId]);
+
+    useEffect(() => {
+        let cancelled = false;
 
         const fetchData = async () => {
             setLoading(true);
@@ -208,45 +222,81 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                     case 'locations': endpoint = `/player/campaigns/${campaignId}/locations`; break;
                     case 'items': endpoint = `/player/campaigns/${campaignId}/items`; break;
                     case 'creatures': endpoint = `/player/campaigns/${campaignId}/party-creatures`; break;
-                    case 'notes': endpoint = `/player/campaigns/${campaignId}/notes`; break;
+                    case 'notes': {
+                        const [sections, notes] = await Promise.all([
+                            api.get(partyBase + '/party-note-sections'),
+                            api.get(partyBase + '/notes')
+                        ]);
+                        if (!cancelled) setData({ ...notes.data, sections: sections.data });
+                        return;
+                    }
                     default: return;
                 }
                 const { data } = await api.get(endpoint);
-                setData(data);
+                if (!cancelled) setData(data);
             } catch (err) {
-                setError(err.response?.data?.error || 'Ошибка загрузки');
+                if (!cancelled) setError(err.response?.data?.error || 'Ошибка загрузки');
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
 
         if (campaignId) fetchData();
-    }, [activeTab, campaignId]);
+        return () => { cancelled = true; };
+    }, [activeTab, campaignId, partyBase, revision]);
+
+    const saveSection = async (event) => {
+        event.preventDefault();
+        if (saving) return;
+        if (!sectionName.trim()) return alert('Введите название раздела.');
+        setSaving(true);
+        try {
+            const url = partyBase + '/party-note-sections';
+            const payload = { name: sectionName.trim() };
+            const response = partySectionId
+                ? await api.patch(url + '/' + partySectionId, payload)
+                : await api.post(url, payload);
+            setPartySectionId(response.data.id);
+            setNotesMode('list');
+            refreshNotes();
+        } catch (err) {
+            alert(err.response?.data?.error || 'Не удалось сохранить раздел');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const deleteSection = async () => {
+        if (!confirm('Удалить пустой раздел группы?')) return;
+        try {
+            await api.delete(partyBase + '/party-note-sections/' + partySectionId);
+            setPartySectionId(null);
+        } catch (err) {
+            alert(err.response?.data?.error || 'Не удалось удалить раздел');
+        }
+        refreshNotes();
+    };
 
     const handleStartEdit = (note) => {
+        setTargetSectionId(note.section_id);
         setEditingNoteId(note.id);
         setEditTitle(note.title);
-        // content может быть строкой или объектом
-        const content = note.content;
-        setEditContent(
-            typeof content === 'string' ? content :
-                (content && content.text ? content.text : JSON.stringify(content))
-        );
+        setEditContent(noteText(note.content));
     };
 
     const handleSaveEdit = async (noteId) => {
-        if (!editTitle.trim()) return;
+        if (!editTitle.trim()) return alert('Введите заголовок заметки.');
         try {
             await api.patch(`/player/campaigns/${campaignId}/notes/${noteId}`, {
                 title: editTitle,
-                content: editContent
+                content: editContent,
+                target_section_id: targetSectionId !== partySectionId ? targetSectionId : undefined
             });
+            setPartySectionId(targetSectionId);
             setEditingNoteId(null);
             setEditTitle('');
             setEditContent('');
-            // Перезагружаем данные
-            const { data } = await api.get(`/player/campaigns/${campaignId}/notes`);
-            setData(data);
+            refreshNotes();
         } catch (err) {
             alert('Ошибка: ' + (err.response?.data?.error || err.message));
         }
@@ -274,17 +324,17 @@ export default function PlayerSidebar({ campaignId, worldId }) {
 
     const handleAddPartyNote = async (e) => {
         e.preventDefault();
-        if (!newNoteTitle.trim()) return;
+        if (!newNoteTitle.trim()) return alert('Введите заголовок заметки.');
         try {
-            await api.post(`/player/campaigns/${campaignId}/party-notes`, {
+            await api.post(partyBase + '/notes', {
+                section_id: partySectionId,
                 title: newNoteTitle,
                 content: newNoteContent
             });
             setNewNoteTitle('');
             setNewNoteContent('');
             setNotesMode('list');
-            const { data } = await api.get(`/player/campaigns/${campaignId}/notes`);
-            setData(data);
+            refreshNotes();
         } catch (err) {
             alert('Ошибка: ' + (err.response?.data?.error || err.message));
         }
@@ -294,8 +344,8 @@ export default function PlayerSidebar({ campaignId, worldId }) {
         if (!confirm('Удалить заметку?')) return;
         try {
             await api.delete(`/player/campaigns/${campaignId}/party-notes/${noteId}`);
-            const { data } = await api.get(`/player/campaigns/${campaignId}/notes`);
-            setData(data);
+            handleCancelEdit();
+            refreshNotes();
         } catch (err) {
             alert('Ошибка: ' + (err.response?.data?.error || err.message));
         }
@@ -311,7 +361,7 @@ export default function PlayerSidebar({ campaignId, worldId }) {
             case 'locations': return renderLocations();
             case 'items': return renderItems();
             case 'creatures': return renderCreatures();
-            case 'notes': return renderNotes();
+            case 'notes': return <div className="player-notes">{renderNotes()}</div>;
             default: return null;
         }
     };
@@ -322,7 +372,7 @@ export default function PlayerSidebar({ campaignId, worldId }) {
             return <div style={{ padding: '1rem', textAlign: 'center', color: '#d4c5b0', opacity: 0.7 }}>У вас нет назначенных персонажей</div>;
         }
         return characters.map(char => {
-            const s = char.stats || {}; // ← race/class/level внутри stats
+            const s = char.stats || {};
             return (
                 <div key={char.id} className="panel" style={{ padding: '1rem', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--panel-medium)', marginBottom: '0.75rem' }}>
                     <h3 style={{ fontFamily: "'PT Serif', serif", margin: '0 0 0.25rem 0', fontSize: '1.1rem', color: '#d4c5b0' }}>{char.name}</h3>
@@ -381,7 +431,7 @@ export default function PlayerSidebar({ campaignId, worldId }) {
     };
 
     const renderNpcs = () => {
-        const npcs = Array.isArray(data) ? data : []; // ← безопасная проверка
+        const npcs = Array.isArray(data) ? data : [];
         if (npcs.length === 0) {
             return <div style={{ padding: '1rem', textAlign: 'center', color: '#d4c5b0', opacity: 0.7 }}>Нет доступных НПС</div>;
         }
@@ -462,8 +512,8 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                                 {cr.type && <span style={{ fontSize: '0.8rem', opacity: 0.8, color: '#b8a89a' }}>{cr.type}</span>}
                             </div>
                             <div style={{ fontSize: '0.85rem', color: '#d4c5b0', marginBottom: '0.5rem' }}>
-                                {cr.ac && <span>КБ {cr.ac}</span>}
-                                {cr.hp && <span> • {cr.hp} ОЗ</span>}
+                                {cr.ac != null && <span>КБ {cr.ac}</span>}
+                                {cr.hp != null && <span> • {cr.hp} ОЗ</span>}
                             </div>
                             {cr.vulnerabilities && <div style={{ fontSize: '0.8rem', color: '#d4c5b0', marginBottom: '0.25rem' }}><strong>Уязвимости:</strong> {cr.vulnerabilities}</div>}
                             {cr.resistances && <div style={{ fontSize: '0.8rem', color: '#d4c5b0', marginBottom: '0.25rem' }}><strong>Сопротивления:</strong> {cr.resistances}</div>}
@@ -482,7 +532,16 @@ export default function PlayerSidebar({ campaignId, worldId }) {
     };
 
     const renderNotes = () => {
-        const partyNotes = Array.isArray(data?.party_notes) ? data.party_notes : [];
+        const sections = data?.sections ?? [];
+        const section = sections.find(item => item.id === partySectionId);
+        const allNotes = data?.party_notes ?? [];
+        const partyNotes = allNotes.filter(note => note.section_id === section?.id);
+        const button = {
+            padding: '0.5rem', background: 'transparent', border: '1px solid var(--border)',
+            color: '#d4c5b0', borderRadius: '6px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem'
+        };
+        const primary = { ...button, background: 'var(--accent)', color: 'white', border: 'none' };
+        const field = { ...button, background: 'var(--panel-dark)', cursor: 'auto', width: '100%', marginBottom: '0.5rem' };
         const masterNotes = Array.isArray(data?.master_notes) ? data.master_notes : [];
 
         if (notesMode === 'master-section' && selectedSection) {
@@ -504,15 +563,33 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                             <div key={note.id} className="panel" style={{ padding: '1rem', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--panel-medium)', marginBottom: '0.75rem' }}>
                                 <h3 style={{ fontFamily: "'PT Serif', serif", margin: '0 0 0.5rem 0', fontSize: '1.05rem', color: '#d4c5b0' }}>{note.title}</h3>
                                 <p style={{ fontSize: '0.85rem', lineHeight: '1.5', margin: '0 0 0.5rem 0', whiteSpace: 'pre-wrap', color: '#d4c5b0' }}>
-                                    {typeof note.content === 'object' ? JSON.stringify(note.content) : note.content}
+                                    {noteText(note.content)}
                                 </p>
-                                <div style={{ fontSize: '0.75rem', opacity: 0.7, color: '#b8a89a' }}>
+                                <div style={{ fontSize: '0.8rem', color: '#e2c7a6' }}>
                                     {new Date(note.created_at).toLocaleDateString('ru-RU')}
                                 </div>
                             </div>
                         ))
                     )}
                 </div>
+            );
+        }
+
+        if (notesMode === 'section-form') {
+            return (
+                <form onSubmit={saveSection} className="note-section-form">
+                    <h4>{section ? 'Переименовать раздел' : 'Новый раздел группы'}</h4>
+                    <input autoFocus required maxLength={100} placeholder="Название раздела"
+                        aria-label="Название раздела" value={sectionName}
+                        onChange={event => setSectionName(event.target.value)} />
+                    <div className="note-section-actions">
+                        <button style={primary} disabled={saving}>
+                            {section ? 'Сохранить' : 'Создать'}
+                        </button>
+                        <button type="button" style={button} disabled={saving}
+                            onClick={() => setNotesMode('list')}>Отмена</button>
+                    </div>
+                </form>
             );
         }
 
@@ -525,10 +602,11 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                     >
                         ← Отмена
                     </button>
-                    <h4 style={{ fontFamily: "'PT Serif', serif", color: '#d4c5b0', margin: '0 0 1rem 0', fontSize: '1.1rem' }}>Новая групповая заметка</h4>
+                    <h4 style={{ fontFamily: "'PT Serif', serif", color: '#d4c5b0', margin: '0 0 1rem 0', fontSize: '1.1rem' }}>Новая заметка · {section?.name ?? 'Общее'}</h4>
                     <form onSubmit={handleAddPartyNote} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                         <input
                             type="text"
+                            maxLength={200}
                             placeholder="Заголовок"
                             value={newNoteTitle}
                             onChange={(e) => setNewNoteTitle(e.target.value)}
@@ -552,7 +630,7 @@ export default function PlayerSidebar({ campaignId, worldId }) {
 
         return (
             <div>
-                {masterNotes.length > 0 && (
+                {!section && masterNotes.length > 0 && (
                     <div style={{ marginBottom: '1.5rem' }}>
                         <h4 style={{ fontFamily: "'PT Serif', serif", color: '#d4c5b0', margin: '0 0 0.75rem 0', fontSize: '0.95rem', opacity: 0.8 }}>Заметки мастера</h4>
                         {masterNotes.map(note => (
@@ -572,30 +650,77 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                     </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <h4 style={{ fontFamily: "'PT Serif', serif", color: '#d4c5b0', margin: 0, fontSize: '0.95rem', opacity: 0.8 }}>Групповые заметки</h4>
-                    <button
-                        onClick={() => setNotesMode('add-party')}
-                        style={{ padding: '0.3rem 0.6rem', background: 'var(--accent)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8rem' }}
-                    >
-                        + Новая
-                    </button>
-                </div>
-
-                {partyNotes.length === 0 ? (
-                    <div style={{ padding: '1rem', textAlign: 'center', color: '#d4c5b0', opacity: 0.7, fontSize: '0.85rem' }}>У группы пока нет заметок</div>
+                {!section ? (
+                    <>
+                        <h4 style={{ color: '#d4c5b0', margin: '0 0 0.75rem' }}>Групповые заметки</h4>
+                        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                            <button style={primary} onClick={() => {
+                                setPartySectionId(null);
+                                setSectionName('');
+                                setNotesMode('section-form');
+                            }}>+ Раздел</button>
+                            {!sections.length && <button style={button} onClick={() => setNotesMode('add-party')}>
+                                + Заметка в «Общее»
+                            </button>}
+                        </div>
+                        {sections.map(item => {
+                            const notes = allNotes.filter(note => note.section_id === item.id);
+                            return (
+                                <button key={item.id} className="panel" onClick={() => setPartySectionId(item.id)}
+                                    style={{ ...button, width: '100%', textAlign: 'left', padding: '1rem',
+                                        background: 'var(--panel-medium)', marginBottom: '0.75rem', overflowWrap: 'anywhere' }}>
+                                    <strong style={{ fontSize: '1.05rem' }}>{item.name}</strong>
+                                    <div style={{ color: '#e2c7a6', marginTop: '0.35rem', fontSize: '0.8rem' }}>
+                                        Заметок: {notes.length}
+                                    </div>
+                                    {notes.length > 0 && <div style={{ marginTop: '0.5rem' }}>{notes[0].title}</div>}
+                                </button>
+                            );
+                        })}
+                        {!sections.length && <p>У группы пока нет разделов.</p>}
+                    </>
                 ) : (
-                    partyNotes.map(note => {
+                    <>
+                        <button style={{ ...button, width: '100%' }} onClick={() => {
+                            handleCancelEdit();
+                            setPartySectionId(null);
+                            refreshNotes();
+                        }}>← К разделам</button>
+                        <h4 style={{ margin: '1rem 0 0.75rem' }}>{section.name}</h4>
+                        <div className="note-section-actions" style={{ marginBottom: '1rem' }}>
+                            <button style={primary} onClick={() => {
+                                handleCancelEdit();
+                                setNotesMode('add-party');
+                            }}>+ Заметка</button>
+                            <button style={button} onClick={() => {
+                                handleCancelEdit();
+                                setSectionName(section.name);
+                                setNotesMode('section-form');
+                            }}>Переименовать</button>
+                            {!partyNotes.length && <button style={button} onClick={deleteSection}>Удалить раздел</button>}
+                        </div>
+                        {!partyNotes.length && <p>В этом разделе пока нет заметок.</p>}
+                    </>
+                )}
+
+                {section && partyNotes.map(note => {
                         // Режим редактирования
                         if (editingNoteId === note.id) {
                             return (
                                 <div key={note.id} className="panel" style={{ padding: '1rem', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--panel-medium)', marginBottom: '0.75rem' }}>
                                     <input
                                         type="text"
+                                        maxLength={200}
                                         value={editTitle}
                                         onChange={(e) => setEditTitle(e.target.value)}
                                         style={{ width: '100%', padding: '0.5rem', fontFamily: 'inherit', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--panel-dark)', color: '#d4c5b0', marginBottom: '0.5rem' }}
                                     />
+                                    {sections.length > 1 && (
+                                        <select aria-label="Раздел заметки" style={field} value={targetSectionId}
+                                            onChange={event => setTargetSectionId(Number(event.target.value))}>
+                                            {sections.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                        </select>
+                                    )}
                                     <textarea
                                         value={editContent}
                                         onChange={(e) => setEditContent(e.target.value)}
@@ -616,12 +741,7 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                                             Отмена
                                         </button>
                                         <button
-                                            onClick={() => {
-                                                if (confirm('Удалить заметку?')) {
-                                                    handleDeletePartyNote(note.id);
-                                                    setEditingNoteId(null);
-                                                }
-                                            }}
+                                            onClick={() => handleDeletePartyNote(note.id)}
                                             style={{ flex: 1, padding: '0.5rem', background: '#8b0000', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem' }}
                                         >
                                             Удалить
@@ -636,31 +756,20 @@ export default function PlayerSidebar({ campaignId, worldId }) {
                             <div key={note.id} className="panel" style={{ padding: '1rem', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--panel-medium)', marginBottom: '0.75rem' }}>
                                 <h3 style={{ fontFamily: "'PT Serif', serif", margin: '0 0 0.5rem 0', fontSize: '1.05rem', color: '#d4c5b0' }}>{note.title}</h3>
                                 <p style={{ fontSize: '0.85rem', lineHeight: '1.5', margin: '0 0 0.5rem 0', whiteSpace: 'pre-wrap', color: '#d4c5b0' }}>
-                                    {(() => {
-                                        const c = note.content;
-                                        if (typeof c === 'string') return c;
-                                        if (c && typeof c === 'object' && c.text) return c.text;
-                                        if (c && typeof c === 'object') return JSON.stringify(c);
-                                        return '';
-                                    })()}
+                                    {noteText(note.content)}
                                 </p>
-                                <div style={{ fontSize: '0.75rem', opacity: 0.7, color: '#b8a89a', marginBottom: '0.75rem' }}>
+                                <div style={{ fontSize: '0.8rem', color: '#e2c7a6', marginBottom: '0.75rem' }}>
                                     {note.author_email || 'Неизвестно'} • {new Date(note.created_at).toLocaleDateString('ru-RU')}
                                 </div>
-                                <button
+                                {note.can_edit && <button
                                     onClick={() => handleStartEdit(note)}
                                     style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid var(--border)', background: 'transparent', color: '#d4c5b0', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem' }}
                                 >
                                     Редактировать
-                                </button>
+                                </button>}
                             </div>
                         );
-                    })
-                )}
-
-                {masterNotes.length === 0 && partyNotes.length === 0 && (
-                    <div style={{ padding: '1rem', textAlign: 'center', color: '#d4c5b0', opacity: 0.7 }}>Нет заметок</div>
-                )}
+                    })}
             </div>
         );
     }; 

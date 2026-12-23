@@ -23,7 +23,6 @@ export default function CampaignWorkspace() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    // Активная вкладка из URL
     const activeTab = searchParams.get('tab') || 'info';
 
     useEffect(() => {
@@ -144,7 +143,6 @@ export default function CampaignWorkspace() {
                                             const { data } = await api.patch(`/campaigns/${campaign.id}/session`, {
                                                 is_active: newStatus
                                             });
-                                            // Обновляем состояние кампании
                                             setCampaign(prev => ({ ...prev, is_session_active: data.is_session_active }));
                                         } catch (err) {
                                             alert(err.response?.data?.error || 'Ошибка переключения сессии');

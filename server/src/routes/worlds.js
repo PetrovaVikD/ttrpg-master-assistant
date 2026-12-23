@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(authMiddleware);
 
+// GET /api/worlds - Получение списка игровых миров
 router.get('/', async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -21,6 +22,7 @@ router.get('/', async (req, res) => {
     }
 });
 
+// GET /api/worlds/:id - Получение данных игрового мира
 router.get('/:id', async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -42,6 +44,7 @@ router.get('/:id', async (req, res) => {
     }
 });
 
+// POST /api/worlds - Создание игрового мира
 router.post('/', async (req, res) => {
     if (req.user.role !== 'master') {
         return res.status(403).json({ error: 'Only masters can create worlds' });
@@ -67,6 +70,7 @@ router.post('/', async (req, res) => {
     }
 });
 
+// PUT /api/worlds/:id - Изменение данных игрового мира
 router.put('/:id', async (req, res) => {
     const { name, description, game_system_id } = req.body;
 
@@ -92,6 +96,7 @@ router.put('/:id', async (req, res) => {
     }
 });
 
+// DELETE /api/worlds/:id - Удаление игрового мира
 router.delete('/:id', async (req, res) => {
     try {
         const result = await queryAsUser(

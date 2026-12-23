@@ -4,18 +4,13 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// ============================================
-// ОБЫЧНЫЙ ПУЛ СОЕДИНЕНИЙ
-// ============================================
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL
 });
 
-// ============================================
-// ЗАПРОСЫ ОТ ИМЕНИ ПОЛЬЗОВАТЕЛЯ
-// ============================================
 
+// Выполнение запроса в контексте пользователя
 export async function queryAsUser(
     userId,
     text,
@@ -27,6 +22,10 @@ export async function queryAsUser(
     }
 
     const userIdNum = Number(userId);
+
+    if (Number.isNaN(userIdNum)) {
+        throw new Error('queryAsUser: userId must be a number');
+    }
 
     if (!Number.isSafeInteger(userIdNum) || userIdNum <= 0) {
         throw new Error('queryAsUser: userId must be a positive number');
@@ -43,10 +42,7 @@ export async function queryAsUser(
             await client.query('SET LOCAL ROLE role_app_master');
         }
 
-        await client.query(
-            "SELECT set_config('app.user_id', $1, true)",
-            [String(userIdNum)]
-        );
+        await client.query(`SET LOCAL app.user_id = '${userIdNum}'`);
 
         const result = await client.query(text, params);
 
@@ -68,10 +64,8 @@ export async function queryAsUser(
     }
 }
 
-// ============================================
-// POSTGRESQL LISTEN / NOTIFY
-// ============================================
 
+// Подписка на уведомления PostgreSQL об изменениях карты
 export function startMapUpdateListener(onNotification) {
     let client = null;
     let reconnectTimer = null;

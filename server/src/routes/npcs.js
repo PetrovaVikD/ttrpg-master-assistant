@@ -11,7 +11,7 @@ const ALL_FIELDS = `id, world_id, name, gender, race, occupation, residence,
                     image_path, description, master_notes, is_visible_to_players,
                     linked_character_id, created_at, updated_at`;
 
-// GET /api/worlds/:worldId/npcs
+// GET /api/worlds/:worldId/npcs - Получение списка неигровых персонажей мира
 router.get('/worlds/:worldId/npcs', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -29,7 +29,7 @@ router.get('/worlds/:worldId/npcs', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/npcs/:id
+// GET /api/npcs/:id - Получение данных неигрового персонажа
 router.get('/npcs/:id', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(
@@ -47,7 +47,7 @@ router.get('/npcs/:id', masterOnly, async (req, res) => {
 });
 
 
-// PATCH /api/npcs/:id/visibility
+// PATCH /api/npcs/:id/visibility - Настройка видимости неигрового персонажа для игроков
 router.patch(
     '/npcs/:id/visibility',
     masterOnly,
@@ -215,7 +215,7 @@ router.patch(
 );
 
 
-// POST /api/worlds/:worldId/npcs
+// POST /api/worlds/:worldId/npcs - Создание неигрового персонажа
 router.post('/worlds/:worldId/npcs', masterOnly, async (req, res) => {
     const { name, gender, race, occupation, residence, description,
         master_notes, is_visible_to_players, image_path, linked_character_id } = req.body;
@@ -255,7 +255,7 @@ router.post('/worlds/:worldId/npcs', masterOnly, async (req, res) => {
     }
 });
 
-// PUT /api/npcs/:id
+// PUT /api/npcs/:id - Изменение данных неигрового персонажа
 router.put('/npcs/:id', masterOnly, async (req, res) => {
     const { name, gender, race, occupation, residence, description,
         master_notes, is_visible_to_players, image_path, linked_character_id } = req.body;
@@ -306,7 +306,7 @@ router.put('/npcs/:id', masterOnly, async (req, res) => {
     }
 });
 
-// DELETE /api/npcs/:id
+// DELETE /api/npcs/:id - Удаление неигрового персонажа
 router.delete('/npcs/:id', masterOnly, async (req, res) => {
     try {
         const old = await queryAsUser(

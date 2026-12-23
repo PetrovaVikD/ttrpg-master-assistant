@@ -6,10 +6,8 @@ const router = Router();
 
 router.use(authMiddleware);
 
-// ============================================
-// ПРОВЕРКА ПРАВ МАСТЕРА
-// ============================================
 
+// Проверка прав мастера
 function requireMaster(req, res, next) {
     if (req.user?.role !== 'master') {
         return res.status(403).json({
@@ -22,9 +20,6 @@ function requireMaster(req, res, next) {
 
 router.use(requireMaster);
 
-// ============================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-// ============================================
 
 function parseId(value) {
     const id = Number(value);
@@ -151,11 +146,8 @@ const TOKEN_SELECT = `
     updated_at
 `;
 
-// ============================================
-// GET: ПОЛУЧЕНИЕ ТОКЕНОВ КАРТЫ
-// GET /api/maps/:mapId/tokens
-// ============================================
 
+// GET /api/maps/:mapId/tokens - Получение списка токенов карты
 router.get('/maps/:mapId/tokens', async (req, res) => {
     try {
         const mapId = parseId(req.params.mapId);
@@ -216,11 +208,8 @@ router.get('/maps/:mapId/tokens', async (req, res) => {
     }
 });
 
-// ============================================
-// POST: СОЗДАНИЕ ТОКЕНА
-// POST /api/maps/:mapId/tokens
-// ============================================
 
+// POST /api/maps/:mapId/tokens - Добавление токена на карту
 router.post('/maps/:mapId/tokens', async (req, res) => {
     try {
         const mapId = parseId(req.params.mapId);
@@ -362,11 +351,8 @@ router.post('/maps/:mapId/tokens', async (req, res) => {
     }
 });
 
-// ============================================
-// PATCH: ИЗМЕНЕНИЕ ТОКЕНА
-// PATCH /api/maps/:mapId/tokens/:tokenId
-// ============================================
 
+// PATCH /api/maps/:mapId/tokens/:tokenId - Изменение параметров токена на карте
 router.patch(
     '/maps/:mapId/tokens/:tokenId',
     async (req, res) => {
@@ -587,11 +573,8 @@ router.patch(
     }
 );
 
-// ============================================
-// DELETE: УДАЛЕНИЕ ТОКЕНА
-// DELETE /api/maps/:mapId/tokens/:tokenId
-// ============================================
 
+// DELETE /api/maps/:mapId/tokens/:tokenId - Удаление токена с карты
 router.delete(
     '/maps/:mapId/tokens/:tokenId',
     async (req, res) => {

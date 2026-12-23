@@ -14,7 +14,6 @@ export default function Campaigns() {
     const fetchCampaigns = async () => {
         try {
             setError('');
-            // Игрокский эндпоинт: только approved-участие, с флагом сессии
             const { data } = await api.get('/player/campaigns');
             setCampaigns(data);
         } catch (err) {
@@ -26,7 +25,6 @@ export default function Campaigns() {
 
     useEffect(() => {
         fetchCampaigns();
-        // Раз в 10 сек обновляем, чтобы игрок видел, когда мастер запустил сессию
         const interval = setInterval(fetchCampaigns, 10000);
         return () => clearInterval(interval);
     }, []);

@@ -161,6 +161,7 @@ function handleError(res, err) {
     });
 }
 
+// GET /api/campaigns/:campaignId/combat - Получение текущего состояния боя
 router.get(
     '/:campaignId/combat',
     campaignAccess,
@@ -169,6 +170,7 @@ router.get(
     }
 );
 
+// GET /api/campaigns/:campaignId/combat/available-participants - Получение списка доступных участников боя
 router.get(
     '/:campaignId/combat/available-participants',
     masterOnly,
@@ -184,6 +186,7 @@ router.get(
     }
 );
 
+// POST /api/campaigns/:campaignId/combat/start - Начало боя с выбранными участниками
 router.post(
     '/:campaignId/combat/start',
     masterOnly,
@@ -240,6 +243,7 @@ router.post(
     }
 );
 
+// POST /api/campaigns/:campaignId/combat/end - Завершение боя
 router.post(
     '/:campaignId/combat/end',
     masterOnly,
@@ -251,6 +255,7 @@ router.post(
     }
 );
 
+// PATCH /api/campaigns/:campaignId/combat/initiative - Изменение инициативы участников боя
 router.patch(
     '/:campaignId/combat/initiative',
     masterOnly,
@@ -277,6 +282,7 @@ router.patch(
     }
 );
 
+// POST /api/campaigns/:campaignId/combat/next-turn - Переход к следующему ходу в бою
 router.post(
     '/:campaignId/combat/next-turn',
     masterOnly,
@@ -296,6 +302,7 @@ router.post(
     }
 );
 
+// POST /api/campaigns/:campaignId/combat/timers - Добавление таймера с отсчётом ходов
 router.post(
     '/:campaignId/combat/timers',
     masterOnly,

@@ -15,9 +15,6 @@ export function attachSocketServer(server) {
         }
     });
 
-    // ========================================
-    // АВТОРИЗАЦИЯ
-    // ========================================
 
     io.use((socket, next) => {
         try {
@@ -56,9 +53,6 @@ export function attachSocketServer(server) {
         }
     });
 
-    // ========================================
-    // ПОДКЛЮЧЕНИЕ ПОЛЬЗОВАТЕЛЯ
-    // ========================================
 
     io.on('connection', socket => {
         const raw = socket.handshake.auth?.campaignId;
@@ -81,10 +75,8 @@ export function attachSocketServer(server) {
         let pending = false;
         let authorized = false;
 
-        // ====================================
-        // ОБНОВЛЕНИЕ СПИСКА КАРТ
-        // ====================================
 
+        // Обновление списка карт
         async function refreshMaps() {
             pending = true;
 
@@ -225,9 +217,6 @@ export function attachSocketServer(server) {
         });
     });
 
-    // ========================================
-    // POSTGRESQL LISTEN / NOTIFY
-    // ========================================
 
     startMapUpdateListener(async payload => {
         const table = payload?.table;
@@ -283,9 +272,6 @@ export function attachSocketServer(server) {
 
         const room = `campaign:${notificationCampaignId}`;
 
-        // ====================================
-        // ИЗМЕНЕНИЕ ТОКЕНОВ
-        // ====================================
 
         if (table === 'map_tokens') {
             if (
@@ -308,9 +294,6 @@ export function attachSocketServer(server) {
             return;
         }
 
-        // ====================================
-        // ИЗМЕНЕНИЕ КАРТ
-        // ====================================
 
         for (const socket of io.sockets.sockets.values()) {
             if (

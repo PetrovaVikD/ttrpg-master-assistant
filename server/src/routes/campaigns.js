@@ -8,7 +8,7 @@ const router = Router();
 router.use(authMiddleware);
 
 
-// GET /api/campaigns/:campaignId/all-participants
+// GET /api/campaigns/:campaignId/all-participants - Получение списка участников кампании со статусами заявок
 router.get('/:campaignId/all-participants', masterOnly, async (req, res) => {
     try {
         const query = `
@@ -29,7 +29,7 @@ router.get('/:campaignId/all-participants', masterOnly, async (req, res) => {
     }
 });
 
-// GET /api/campaigns/:campaignId/participants
+// GET /api/campaigns/:campaignId/participants - Получение списка одобренных участников кампании
 router.get('/:campaignId/participants', async (req, res) => {
     try {
         const query = `
@@ -51,6 +51,7 @@ router.get('/:campaignId/participants', async (req, res) => {
 });
 
 
+// POST /api/campaigns/join - Подача заявки на участие в кампании по коду
 router.post('/join', async (req, res) => {
     const { access_code } = req.body;
     if (access_code === undefined || access_code === null || access_code === '') {
@@ -73,6 +74,7 @@ router.post('/join', async (req, res) => {
     }
 });
 
+// GET /api/campaigns - Получение списка доступных кампаний
 router.get('/', async (req, res) => {
     try {
         let query = `SELECT c.*, w.name as world_name, w.owner_id as world_owner_id FROM campaigns c JOIN worlds w ON w.id = c.world_id`;
@@ -89,6 +91,7 @@ router.get('/', async (req, res) => {
     }
 });
 
+// GET /api/campaigns/:id - Получение сведений о кампании
 router.get('/:id', async (req, res) => {
     try {
         const result = await queryAsUser(req.user.id, `SELECT c.*, w.name as world_name, w.owner_id as world_owner_id FROM campaigns c JOIN worlds w ON w.id = c.world_id WHERE c.id = $1`, [req.params.id]);
@@ -100,6 +103,7 @@ router.get('/:id', async (req, res) => {
 });
 
 
+// POST /api/campaigns - Создание кампании в игровом мире
 router.post('/', masterOnly, async (req, res) => {
     const { world_id, name, description } = req.body;
 
@@ -146,6 +150,7 @@ router.post('/', masterOnly, async (req, res) => {
 });
 
 
+// PUT /api/campaigns/:id - Изменение данных кампании
 router.put('/:id', masterOnly, async (req, res) => {
     const { name, description } = req.body;
     try {
@@ -157,6 +162,7 @@ router.put('/:id', masterOnly, async (req, res) => {
     }
 });
 
+// DELETE /api/campaigns/:id - Удаление кампании
 router.delete('/:id', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(req.user.id, 'DELETE FROM campaigns WHERE id = $1 RETURNING id', [req.params.id]);
@@ -167,6 +173,7 @@ router.delete('/:id', masterOnly, async (req, res) => {
     }
 });
 
+// GET /api/campaigns/:id/participants - Получение списка участников кампании для мастера по дате присоединения
 router.get('/:id/participants', masterOnly, async (req, res) => {
     try {
         const result = await queryAsUser(req.user.id, `SELECT cp.*, u.email, u.role FROM campaign_participants cp JOIN users u ON u.id = cp.user_id WHERE cp.campaign_id = $1 ORDER BY cp.joined_at DESC`, [req.params.id]);
@@ -176,6 +183,7 @@ router.get('/:id/participants', masterOnly, async (req, res) => {
     }
 });
 
+// PUT /api/campaigns/:id/participants/:user_id - Одобрение или отклонение заявки игрока
 router.put('/:id/participants/:user_id', masterOnly, async (req, res) => {
     const { status } = req.body;
     if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ error: 'Status must be "approved" or "rejected"' });
@@ -188,7 +196,7 @@ router.put('/:id/participants/:user_id', masterOnly, async (req, res) => {
     }
 });
 
-// PATCH /api/campaigns/:id/session — запуск/остановка сессии (мастер)
+// PATCH /api/campaigns/:id/session - Запуск или завершение игровой сессии
 router.patch('/:id/session', async (req, res) => {
     const { is_active } = req.body;
 
